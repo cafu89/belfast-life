@@ -222,16 +222,24 @@ def fetch_site(src: SiteSource) -> list[Event]:
 
     events: list[Event] = []
     detail_urls: list[str] = []
+    failures: list[Exception] = []
     for base_url in src.urls:
         for page in range(1, src.pages + 1):
             url = base_url
             if page > 1 and src.page_param:
                 url = f"{base_url}{'&' if '?' in base_url else '?'}{src.page_param}={page}"
-            r = get(s, url, delay=1.0)
+            try:
+                r = get(s, url, delay=1.0)
+            except Exception as exc:  # one missing listing page shouldn't stop the site
+                log.warning("%s: %s", url, exc)
+                failures.append(exc)
+                break
             found = events_from_jsonld(r.text, src, url)
             events.extend(found)
             if src.detail_pattern:
                 detail_urls.extend(_links(r.text, url, src.detail_pattern))
+    if failures and len(failures) == len(src.urls):
+        raise failures[-1]
     if src.detail_pattern:
         have = {e.url for e in events}
         todo = [u for u in dict.fromkeys(detail_urls) if u not in have][: src.max_details]
