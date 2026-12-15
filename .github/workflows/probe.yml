@@ -15,12 +15,12 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install -r requirements.txt
-      - run: python tools/probe2.py
+      - run: python tools/probe3.py
       - name: Save results to the probe-results branch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mv probe/out2 /tmp/probe-out
+          mv probe/out3 /tmp/probe-out
           git checkout --orphan probe-results
           git rm -rf -q .
           cp -r /tmp/probe-out/. .
