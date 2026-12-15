@@ -1,0 +1,86 @@
+from datetime import datetime, timedelta
+
+from pipeline.classify import classify
+from pipeline.config import TZ
+from pipeline.dedupe import dedupe
+from pipeline.models import Event, Venue
+from pipeline.sources import ticketmaster
+from pipeline.sources.structured import SiteSource, events_from_jsonld
+
+SOON = (datetime.now(TZ) + timedelta(days=3)).date().isoformat()
+
+JSONLD_PAGE = f"""
+<html><head>
+<script type="application/ld+json">
+{{"@context":"https://schema.org","@graph":[
+  {{"@type":"TheaterEvent","name":"A Christmas Carol","startDate":"{SOON}T19:30:00+00:00",
+    "location":{{"@type":"Place","name":"Lyric Theatre","address":{{"streetAddress":"55 Ridgeway St","addressLocality":"Belfast","postalCode":"BT9 5FB"}}}},
+    "offers":{{"@type":"Offer","price":"22.50","priceCurrency":"GBP"}},"url":"/whats-on/a-christmas-carol"}},
+  {{"@type":"ExhibitionEvent","name":"Winter Light","startDate":"{SOON}","endDate":"2099-01-31",
+    "location":{{"name":"Ulster Museum"}},"isAccessibleForFree":true}}
+]}}
+</script></head><body></body></html>
+"""
+
+
+def test_jsonld_events():
+    src = SiteSource("lyric", "Lyric Theatre", ["https://lyrictheatre.co.uk/whats-on"])
+    evs = events_from_jsonld(JSONLD_PAGE, src, "https://lyrictheatre.co.uk/whats-on")
+    assert len(evs) == 2
+    play, exh = evs
+    assert play.title == "A Christmas Carol"
+    assert play.category == "theatre"
+    assert play.time_known and play.start.startswith(SOON + "T19:30")
+    assert play.url == "https://lyrictheatre.co.uk/whats-on/a-christmas-carol"
+    assert play.price_text == "£22.50" and play.free is False
+    assert play.venue.postcode == "BT9 5FB"
+    # Date-only start: never invent a time.
+    assert exh.time_known is False and exh.start == SOON
+    assert exh.kind == "open" and exh.free is True and exh.category == "exhibition"
+
+
+def test_ticketmaster_parse():
+    item = {
+        "id": "x", "name": "Snow Patrol", "url": "https://tm/x",
+        "dates": {"start": {"localDate": SOON, "localTime": "19:00:00", "dateTime": f"{SOON}T19:00:00Z"}, "status": {"code": "onsale"}},
+        "classifications": [{"segment": {"name": "Music"}, "genre": {"name": "Rock"}}],
+        "sales": {"public": {"startDateTime": "2026-12-18T10:00:00Z"}, "presales": [{"name": "O2 Priority", "startDateTime": "2026-12-16T10:00:00Z"}]},
+        "_embedded": {"venues": [{"name": "SSE Arena", "city": {"name": "Belfast"}, "location": {"latitude": "54.6045", "longitude": "-5.9156"}}],
+                      "attractions": [{"name": "Snow Patrol"}]},
+        "priceRanges": [{"min": 45, "max": 75}],
+    }
+    ev = ticketmaster._parse(item)
+    assert ev.category == "gig"
+    assert ev.artists == ["Snow Patrol"]
+    assert [o.kind for o in ev.on_sale] == ["public", "presale"]
+    assert ev.price_text == "£45.00–£75.00"
+    assert ev.venue.lat == 54.6045
+
+
+def _ev(title, venue, source, start, lat=54.6, lon=-5.9):
+    e = Event(title=title, source=source, url=f"https://{source}/x", venue=Venue(name=venue, lat=lat, lon=lon))
+    e.start, e.date, e.end_date = start, start[:10], start[:10]
+    e.sources = [{"name": source, "url": e.url}]
+    e.id = e.compute_id()
+    return e
+
+
+def test_dedupe_merges_across_sources():
+    a = _ev("Snow Patrol", "SSE Arena", "ticketmaster", f"{SOON}T19:00:00+00:00")
+    b = _ev("SNOW PATROL - Live at the SSE Arena", "The SSE Arena, Belfast", "skiddle", f"{SOON}T18:30:00+00:00")
+    c = _ev("Snow Patrol", "Ulster Hall", "skiddle", f"{SOON}T19:00:00+00:00", lat=54.5955, lon=-5.9347)
+    out = dedupe([b, a, c])
+    assert len(out) == 2
+    merged = next(e for e in out if e.source == "ticketmaster")
+    assert len(merged.sources) == 2
+
+
+def test_classify_rules():
+    e = classify(Event(title="Family Santa Trail", source="x", url="u", venue=Venue(name="Castle Ward")))
+    assert e.category == "family" and e.kid_friendly is True
+    e = classify(Event(title="Techno all-nighter (18+)", source="x", url="u", venue=Venue(name="Limelight")))
+    assert e.kid_friendly is False and e.indoor is True
+    e = classify(Event(title="Cave Hill guided walk", source="x", url="u", venue=Venue(name="Cave Hill Country Park")))
+    assert e.category == "outdoor" and e.indoor is False
+    e = classify(Event(title="Display of rare maps", source="x", url="u", venue=Venue(name="Linen Hall Library")))
+    assert e.category == "exhibition"  # 'display' must not match 'play'
