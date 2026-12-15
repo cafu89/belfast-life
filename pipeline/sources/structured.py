@@ -50,6 +50,7 @@ class SiteSource:
     kid_friendly: bool | None = None
     pages: int = 1  # follow ?page=N style pagination via `page_param`
     page_param: str = ""
+    delay: float = 1.0  # seconds between requests to this site
     skip_title: str = ""  # regex of titles to drop (e.g. cinema screenings, gift vouchers)
 
 
@@ -229,7 +230,9 @@ def fetch_site(src: SiteSource) -> list[Event]:
             if page > 1 and src.page_param:
                 url = f"{base_url}{'&' if '?' in base_url else '?'}{src.page_param}={page}"
             try:
-                r = get(s, url, delay=1.0)
+                r = get(s, url, delay=src.delay)
+                if r.status_code == 202 and not r.text:
+                    raise RuntimeError(f"{url}: site asked us to slow down (202, empty page)")
             except Exception as exc:  # one missing listing page shouldn't stop the site
                 log.warning("%s: %s", url, exc)
                 failures.append(exc)

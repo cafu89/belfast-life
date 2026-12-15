@@ -40,10 +40,7 @@ SITES: list[SiteSource] = [
         "https://www.skiddle.com/comedy/Belfast/",
         "https://www.skiddle.com/theatre/Belfast/",
         "https://www.skiddle.com/whats-on/Belfast/family-events/",
-        "https://www.skiddle.com/whats-on/Belfast/december-events/",
-        "https://www.skiddle.com/whats-on/Belfast/january-events/",
-        "https://www.skiddle.com/whats-on/Belfast/christmas-events/",
-    ]),
+    ], delay=4.0),  # Skiddle answers "202, empty" if asked too quickly
     SiteSource("ohyeah", "Oh Yeah Music Centre", ["https://www.ohyeahbelfast.com/events"],
                detail_pattern=r"ohyeahbelfast\.com/events/[^/?#]+$", max_details=60, category="gig",
                venue={"name": "Oh Yeah Music Centre", "address": "15-21 Gordon Street", "town": "Belfast", "postcode": "BT1 2LG"}),
