@@ -1,6 +1,7 @@
-// Event detail sheet: everything about one event plus the actions.
+// Event detail sheet: the facts, then the actions.
 import { durationHours } from './fit.js';
-import { backend, emit, inMaybe, isFollowed, myVote, state, toggleList } from './store.js';
+import { icon } from './icons.js';
+import { backend, emit, inMaybe, myVote, state, toggleList } from './store.js';
 import { $, h, downloadIcs, driveText, eventStart, parseYmd, shareWhatsApp, toast, whenText } from './util.js';
 
 export function closeDetail() {
@@ -8,60 +9,67 @@ export function closeDetail() {
   document.body.classList.remove('noscroll');
 }
 
+function fmtH(x) {
+  return x % 1 ? `${x} hours` : `${x} hour${x === 1 ? '' : 's'}`;
+}
+
 export function openDetail(ev) {
+  const scroll = $('#sheet .sheet')?.scrollTop || 0;
   closeDetail();
   const v = ev.venue || {};
   const where = [v.name, v.address, v.town].filter(Boolean).join(', ');
   const mapsUrl = v.lat ? `https://www.google.com/maps/search/?api=1&query=${v.lat},${v.lon}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where)}`;
   const vote = myVote(ev.id);
-  const partnerVotes = state.votes.filter((x) => x.eventId === ev.id && x.uid !== state.user?.uid);
-
+  const others = state.votes.filter((x) => x.eventId === ev.id && x.uid !== state.user?.uid);
   const rerender = () => openDetail(state.byId?.get(ev.id) || ev);
+  const catLabel = (state.data.meta.categories?.[ev.category] || ev.category || '').split(' / ')[0];
+
   const sheet = h('div', { id: 'sheet', class: 'sheet-wrap', onclick: (e) => { if (e.target.id === 'sheet') closeDetail(); } },
     h('div', { class: 'sheet' },
-      h('button', { class: 'close', onclick: closeDetail, 'aria-label': 'Close' }, '×'),
-      ev.image && h('img', { class: 'hero', src: ev.image, alt: '', loading: 'lazy' }),
+      h('button', { class: 'close', onclick: closeDetail, 'aria-label': 'Close' }, icon('close', 18)),
+      ev.image ? h('img', { class: 'hero', src: ev.image, alt: '', loading: 'lazy', onerror: (e) => e.target.remove() }) : h('div', { class: 'grab' }),
       h('div', { class: 'pad' },
-        ev.status && ev.status !== 'scheduled' && h('div', { class: 'alert' }, `This event is marked ${ev.status}. Check the source link.`),
+        ev.status && ev.status !== 'scheduled' && h('p', { class: 'alert' }, `Marked ${ev.status}. Check the listing before you go.`),
+        h('div', { class: 'eyebrow' }, catLabel),
         h('h2', {}, ev.title),
-        h('p', { class: 'when' }, '🗓️ ', whenText(ev), ev.time_known && ev.kind !== 'open' ? ` · allow about ${fmtH(durationHours(ev))}` : ''),
-        h('p', {}, '📍 ', h('a', { href: mapsUrl, target: '_blank', rel: 'noopener' }, where || 'Location not listed')),
-        h('p', {}, '🚗 ', driveText(ev), v.drive_estimated ? ' (estimate)' : ''),
-        (ev.price_text || ev.free) && h('p', {}, '🎟️ ', ev.free ? 'Free' : ev.price_text),
+        h('div', { class: 'facts' },
+          h('div', { class: 'fact' }, icon('calendar', 18), h('span', {}, whenText(ev),
+            ev.time_known && ev.kind !== 'open' ? h('span', { class: 'muted' }, ` · about ${fmtH(durationHours(ev))}`) : null)),
+          h('div', { class: 'fact' }, icon('pin', 18), h('a', { href: mapsUrl, target: '_blank', rel: 'noopener' }, where || 'Location not listed')),
+          h('div', { class: 'fact' }, icon('car', 18), h('span', {}, driveText(ev), v.drive_estimated ? h('span', { class: 'muted' }, ' (estimate)') : null)),
+          (ev.price_text || ev.free) && h('div', { class: 'fact' }, icon('ticket', 18), h('span', {}, ev.free ? 'Free' : ev.price_text))),
         ev.description && h('p', { class: 'desc' }, ev.description),
-        h('div', { class: 'actions' },
-          h('button', { class: `btn ${vote === 'yes' ? 'on yes' : ''}`, onclick: async () => { await backend.vote(ev, vote === 'yes' ? null : 'yes'); rerender(); } }, '👍 Yes'),
-          h('button', { class: `btn ${vote === 'no' ? 'on no' : ''}`, onclick: async () => { await backend.vote(ev, vote === 'no' ? null : 'no'); rerender(); } }, '👎 No'),
-          h('button', { class: `btn ${inMaybe(ev.id) ? 'on' : ''}`, onclick: async () => { const added = await backend.toggleMaybe(ev); toast(added ? 'Added to Maybe list' : 'Removed from Maybe list'); rerender(); } }, inMaybe(ev.id) ? '★ On Maybe list' : '☆ Maybe'),
-        ),
-        partnerVotes.length > 0 && h('p', { class: 'sub' }, partnerVotes.map((p) => `${p.name} said ${p.vote}`).join(' · ')),
-        h('div', { class: 'actions' },
-          h('button', { class: 'btn', onclick: () => addToCalendar(ev) }, '📅 Add to calendar'),
-          h('button', { class: 'btn', onclick: () => shareWhatsApp(ev) }, '💬 WhatsApp'),
-        ),
-        h('h4', {}, 'Book or read more'),
-        h('ul', { class: 'sources' }, (ev.sources?.length ? ev.sources : [{ name: 'Source', url: ev.url }]).map((s) =>
-          h('li', {}, h('a', { href: s.url, target: '_blank', rel: 'noopener' }, `${s.name} ↗`)))),
-        h('h4', {}, 'Follow or hide'),
-        h('div', { class: 'chips wrap' },
-          v.name && followChip('venues', v.name, rerender),
-          (ev.artists || []).slice(0, 4).map((a) => followChip('artists', a, rerender)),
-          v.name && h('button', { class: 'chip', onclick: () => { toggleList(state.settings.hidden.venues, v.name); toast(`Hiding ${v.name}`); closeDetail(); emit(); } }, `🚫 Hide ${v.name}`),
-          ev.category && h('button', { class: 'chip', onclick: () => { toggleList(state.settings.hidden.categories, ev.category); toast('Category hidden'); closeDetail(); emit(); } }, `🚫 Hide ${(state.data.meta.categories?.[ev.category] || ev.category).split(' / ')[0].toLowerCase()}`),
-        ),
-        h('p', { class: 'sub small' }, `Found on ${(ev.sources || []).map((s) => s.name).join(', ') || 'source site'}. Details can change, so check the source before you go.`),
+
+        h('div', { class: 'vote' },
+          h('button', { class: `btn${vote === 'yes' ? ' on' : ''}`, onclick: async () => { await backend.vote(ev, vote === 'yes' ? null : 'yes'); rerender(); } }, icon('thumbUp', 18), 'Yes'),
+          h('button', { class: `btn${vote === 'no' ? ' on' : ''}`, onclick: async () => { await backend.vote(ev, vote === 'no' ? null : 'no'); rerender(); } }, icon('thumbDown', 18), 'No'),
+          h('button', { class: `btn${inMaybe(ev.id) ? ' on' : ''}`, onclick: async () => { const added = await backend.toggleMaybe(ev); toast(added ? 'Added to Maybe' : 'Removed from Maybe'); rerender(); } }, icon('star', 18), 'Maybe')),
+        others.length > 0 && h('p', { class: 'note', style: 'margin-top:8px' }, others.map((p) => `${p.name} said ${p.vote}`).join(' · ')),
+        h('div', { class: 'btnrow' },
+          h('button', { class: 'btn', onclick: () => addToCalendar(ev) }, icon('calendar', 18), 'Calendar'),
+          h('button', { class: 'btn', onclick: () => shareWhatsApp(ev) }, icon('share', 18), 'WhatsApp')),
+
+        h('div', { class: 'section-title' }, 'Book or read more'),
+        h('div', { class: 'links' }, (ev.sources?.length ? ev.sources : [{ name: 'Listing', url: ev.url }]).map((s) =>
+          h('a', { href: s.url, target: '_blank', rel: 'noopener' }, s.name, icon('arrow', 18)))),
+
+        h('div', { class: 'section-title' }, 'Follow or hide'),
+        h('div', { class: 'textbtns' },
+          v.name && followPill('venues', v.name, rerender),
+          (ev.artists || []).slice(0, 4).map((a) => followPill('artists', a, rerender)),
+          v.name && h('button', { class: 'pill', onclick: () => { toggleList(state.settings.hidden.venues, v.name); toast(`Hiding ${v.name}`); closeDetail(); emit(); } }, `Hide ${v.name}`),
+          ev.category && h('button', { class: 'pill', onclick: () => { toggleList(state.settings.hidden.categories, ev.category); toast('Hidden'); closeDetail(); emit(); } }, `Hide all ${catLabel.toLowerCase()}`)),
+        h('p', { class: 'note' }, `Listed by ${(ev.sources || []).map((s) => s.name).join(', ') || 'the source site'}. Details can change, so check before you go.`),
       )));
   document.body.append(sheet);
   document.body.classList.add('noscroll');
+  if (scroll) $('#sheet .sheet').scrollTop = scroll;
 }
 
-function followChip(kind, name, rerender) {
+function followPill(kind, name, rerender) {
   const on = state.settings.follows[kind].some((x) => x.toLowerCase() === name.toLowerCase());
-  return h('button', { class: `chip${on ? ' on' : ''}`, onclick: () => { const added = toggleList(state.settings.follows[kind], name); toast(added ? `Following ${name}` : `Stopped following ${name}`); rerender(); } }, `${on ? '★' : '☆'} ${name}`);
-}
-
-function fmtH(x) {
-  return x % 1 ? `${x} hours` : `${x} hour${x === 1 ? '' : 's'}`;
+  return h('button', { class: `pill${on ? ' on' : ''}`, onclick: () => { const added = toggleList(state.settings.follows[kind], name); toast(added ? `Following ${name}` : `Unfollowed ${name}`); rerender(); } },
+    on ? icon('check', 14) : icon('plus', 14), name);
 }
 
 function addToCalendar(ev) {
@@ -74,5 +82,3 @@ function addToCalendar(ev) {
     downloadIcs({ uid: ev.id, title: ev.title, start: s, end, location, url: ev.url, alarmMinutes: 120 });
   }
 }
-
-export { isFollowed };

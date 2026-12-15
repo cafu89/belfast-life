@@ -1,5 +1,6 @@
 // "On sale" tab: tickets whose general sale or presale opens soon, followed artists and venues first.
 import { openDetail } from './detail.js';
+import { icon } from './icons.js';
 import { state, isFollowed, isHidden } from './store.js';
 import { h, downloadIcs, fmtDay, fmtTime, eventStart, mount } from './util.js';
 
@@ -30,33 +31,29 @@ export function renderOnSale(root) {
   const rows = upcomingSales();
   const followed = rows.filter((r) => isFollowed(r.ev));
   const rest = rows.filter((r) => !isFollowed(r.ev));
-  mount(root, 
-    h('header', { class: 'top' }, h('div', {}, h('h1', {}, 'Going on sale'), h('div', { class: 'sub' }, 'Tickets for any future date, opening soon'))),
-    h('div', { class: 'chips' },
-      h('button', { class: `chip${days === 7 ? ' on' : ''}`, onclick: () => { days = 7; renderOnSale(root); } }, 'Next 7 days'),
-      h('button', { class: `chip${days === 14 ? ' on' : ''}`, onclick: () => { days = 14; renderOnSale(root); } }, 'Next 14 days')),
-    rows.length === 0 && h('div', { class: 'empty' }, h('p', {}, 'Nothing going on sale in this period.'), h('p', { class: 'sub' }, 'On-sale dates come from Ticketmaster and venue booking sites.')),
-    followed.length > 0 && h('h4', { class: 'section' }, '★ Artists and venues you follow'),
-    followed.map(row),
-    rest.length > 0 && followed.length > 0 && h('h4', { class: 'section' }, 'Everything else'),
-    rest.map(row),
-    h('p', { class: 'sub small', style: 'padding:14px 2px' }, 'Follow an artist or venue from any event to pin them to the top here.'),
+  mount(root,
+    h('header', { class: 'top' }, h('div', {}, h('div', { class: 'eyebrow' }, 'Tickets for any date'), h('h1', {}, 'On sale soon'))),
+    h('div', { class: 'dates' },
+      h('button', { class: days === 7 ? 'on' : '', onclick: () => { days = 7; renderOnSale(root); } }, 'Next 7 days'),
+      h('button', { class: days === 14 ? 'on' : '', onclick: () => { days = 14; renderOnSale(root); } }, 'Next 14 days')),
+    rows.length === 0 && h('div', { class: 'empty' }, h('p', {}, 'Nothing going on sale yet'), h('p', {}, 'On-sale dates come from Ticketmaster.')),
+    followed.length > 0 && h('div', { class: 'group-label' }, h('span', {}, 'Following'), h('span', {}, String(followed.length))),
+    followed.map(saleRow),
+    rest.length > 0 && h('div', { class: 'group-label' }, h('span', {}, followed.length ? 'Everything else' : 'Opening soon'), h('span', {}, String(rest.length))),
+    rest.map(saleRow),
+    h('p', { class: 'note', style: 'padding-bottom:20px' }, 'Follow an artist or venue from any event to pin it to the top.'),
   );
 }
 
-function row({ ev, sale, t }) {
+function saleRow({ ev, sale, t }) {
   const when = new Date(t);
   const live = t <= Date.now();
   const evStart = eventStart(ev);
-  return h('article', { class: `card${isFollowed(ev) ? ' followed' : ''}` },
-    h('div', { class: 'body' },
-      h('div', { class: 'badges' }, h('span', { class: `badge${sale.kind === 'presale' ? ' maybe' : ''}` }, sale.kind === 'presale' ? 'Presale' : 'General sale'),
-        live && h('span', { class: 'badge new' }, 'On sale now')),
-      h('h3', { onclick: () => openDetail(ev), style: 'cursor:pointer' }, ev.title),
-      h('div', { class: 'when' }, `${sale.name}: ${fmtDay(when)} at ${fmtTime(when)}`),
-      h('div', { class: 'where' }, `Event: ${evStart ? fmtDay(evStart, { long: true }) : ''} · ${ev.venue?.name || ''}`),
-      h('div', { class: 'actions' },
-        !live && h('button', { class: 'btn', onclick: () => downloadIcs({ uid: `${ev.id}-sale-${t}`, title: `Tickets: ${ev.title} (${sale.name})`, start: when, end: new Date(t + 30 * 60000), url: ev.url, description: `${sale.name} opens for ${ev.title}`, alarmMinutes: 15 }) }, '⏰ Remind me'),
-        h('a', { class: 'btn primary', href: ev.url, target: '_blank', rel: 'noopener', style: 'text-align:center;text-decoration:none' }, 'Tickets ↗'))));
+  return h('article', { class: 'sale' },
+    h('div', { class: 'when' }, live ? `${sale.name} · on sale now` : `${sale.name} · ${fmtDay(when)}, ${fmtTime(when)}`),
+    h('h3', { onclick: () => openDetail(ev) }, ev.title),
+    h('div', { class: 'sub' }, [evStart ? fmtDay(evStart, { long: true }) : '', ev.venue?.name].filter(Boolean).join(' · ')),
+    h('div', { class: 'btnrow' },
+      live ? h('span') : h('button', { class: 'btn', onclick: () => downloadIcs({ uid: `${ev.id}-sale-${t}`, title: `Tickets: ${ev.title} (${sale.name})`, start: when, end: new Date(t + 30 * 60000), url: ev.url, description: `${sale.name} opens for ${ev.title}`, alarmMinutes: 15 }) }, icon('bell', 18), 'Remind me'),
+      h('a', { class: 'btn primary', href: ev.url, target: '_blank', rel: 'noopener' }, 'Tickets', icon('arrow', 18))));
 }
-

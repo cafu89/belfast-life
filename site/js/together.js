@@ -2,7 +2,8 @@
 // plus one shared Maybe list. Saved events are re-checked against today's data.
 import { openDetail } from './detail.js';
 import { backend, firebaseOn, isHidden, myVote, state } from './store.js';
-import { CAT_ICON, card } from './weekend.js';
+import { card } from './weekend.js';
+import { icon } from './icons.js';
 import { addDays, fmtDay, fmtTime, h, parseYmd, toast, whenText, ymd, mount } from './util.js';
 
 let section = 'swipe';
@@ -65,37 +66,37 @@ function savedRow(id, snap, extra) {
   const c = check(id, snap);
   if (c.past) return null;
   const ev = c.ev;
-  const body = ev ? card(ev) : h('article', { class: 'card' }, h('div', { class: 'body' }, h('h3', {}, snap.title), h('div', { class: 'where' }, `${fmtDay(parseYmd(snap.date))} · ${snap.venue}`), h('a', { href: snap.url, target: '_blank', rel: 'noopener' }, 'Open source ↗')));
-  return h('div', { class: 'saved' }, c.warn && h('div', { class: 'alert' }, '⚠️ ', c.warn), extra, body);
+  const body = ev ? card(ev) : h('a', { class: 'row', href: snap.url, target: '_blank', rel: 'noopener', style: 'text-decoration:none' }, h('div', { class: 't' }, fmtDay(parseYmd(snap.date))), h('div', {}, h('h3', {}, snap.title), h('div', { class: 'sub' }, snap.venue)), h('div'));
+  return h('div', { class: 'saved' }, extra, c.warn && h('p', { class: 'alert', style: 'margin:12px 0 0' }, c.warn), body);
 }
 
 export function renderTogether(root) {
-  const head = h('header', { class: 'top' }, h('div', {}, h('h1', {}, 'Together'),
-    h('div', { class: 'sub' }, state.user && backend.shared ? `Signed in as ${state.user.name}` : 'Pick things you both like')));
+  const head = h('header', { class: 'top' }, h('div', {},
+    h('div', { class: 'eyebrow' }, state.user && backend.shared ? `Signed in as ${state.user.name}` : 'Pick things you both like'), h('h1', {}, 'Together')));
   if (firebaseOn && !state.user) {
     mount(root, head, signInForm(root));
     return;
   }
   const m = matches();
-  const tabs = h('div', { class: 'chips' },
-    [['swipe', 'Swipe'], ['matches', `Matches (${m.length})`], ['maybe', `Maybe list (${state.maybe.length})`]].map(([k, l]) =>
-      h('button', { class: `chip${section === k ? ' on' : ''}`, onclick: () => { section = k; renderTogether(root); } }, l)));
-  const notice = !firebaseOn && h('div', { class: 'banner' }, 'Logins aren’t set up yet, so swipes and the Maybe list are saved on this phone only.');
+  const tabs = h('div', { class: 'dates' },
+    [['swipe', 'Swipe'], ['matches', `Matches ${m.length || ''}`], ['maybe', `Maybe ${state.maybe.length || ''}`]].map(([k, l]) =>
+      h('button', { class: section === k ? 'on' : '', onclick: () => { section = k; renderTogether(root); } }, l.trim())));
+  const notice = !firebaseOn && h('div', { class: 'banner' }, 'Logins aren’t set up yet, so picks are saved on this phone only.');
   let content;
   if (section === 'swipe') content = swipeView(root);
   else if (section === 'matches') {
-    content = m.length ? h('div', { class: 'list' }, m.map((x) => savedRow(x.id, x.snap))) : h('div', { class: 'empty' }, h('p', {}, backend.shared ? 'No matches yet.' : 'No yeses yet.'), h('p', { class: 'sub' }, 'When you both swipe yes on something, it shows up here.'));
+    content = m.length ? h('div', {}, m.map((x) => savedRow(x.id, x.snap))) : h('div', { class: 'empty' }, h('p', {}, backend.shared ? 'No matches yet.' : 'No yeses yet.'), h('p', {}, 'When you both say yes to something, it shows up here.'));
   } else {
     content = state.maybe.length
-      ? h('div', { class: 'list' }, [...state.maybe].sort((a, b) => a.snap.date.localeCompare(b.snap.date)).map((x) => savedRow(x.eventId, x.snap, backend.shared && h('div', { class: 'sub small' }, `Added by ${x.addedByName}`))))
-      : h('div', { class: 'empty' }, h('p', {}, 'The Maybe list is empty.'), h('p', { class: 'sub' }, 'Tap ☆ Maybe on any event to add it.'));
+      ? h('div', {}, [...state.maybe].sort((a, b) => a.snap.date.localeCompare(b.snap.date)).map((x) => savedRow(x.eventId, x.snap, backend.shared && h('div', { class: 'note', style: 'margin:12px 0 -8px' }, `Added by ${x.addedByName}`))))
+      : h('div', { class: 'empty' }, h('p', {}, 'The Maybe list is empty.'), h('p', {}, 'Tap Maybe on any event to add it.'));
   }
   mount(root, head, notice || '', tabs, content);
 }
 
 function swipeView(root) {
   const q = swipeQueue();
-  if (!q.length) return h('div', { class: 'empty' }, h('p', {}, 'You’re all caught up 🎉'), h('p', { class: 'sub' }, 'New events arrive every morning.'));
+  if (!q.length) return h('div', { class: 'empty' }, h('p', {}, 'All caught up'), h('p', {}, 'New events arrive every morning.'));
   const { ev, partnerYes } = q[0];
   const vote = async (v) => {
     const el = root.querySelector('.scard');
@@ -106,22 +107,21 @@ function swipeView(root) {
     renderTogether(root);
   };
   const cardEl = h('div', { class: 'scard' },
-    h('div', { class: 'img', style: ev.image ? `background-image:url('${ev.image.replace(/'/g, '%27')}')` : '' }, ev.image ? '' : CAT_ICON[ev.category] || '✨'),
-    h('div', { class: 'stamp yes' }, 'YES'), h('div', { class: 'stamp no' }, 'NOPE'),
+    h('div', { class: 'img', style: ev.image ? `background-image:url('${ev.image.replace(/'/g, '%27')}')` : '' }),
+    h('div', { class: 'stamp yes' }, 'YES'), h('div', { class: 'stamp no' }, 'NO'),
     h('div', { class: 'info', onclick: () => openDetail(ev) },
-      partnerYes && h('div', { class: 'badges' }, h('span', { class: 'badge new' }, `${otherName()} said yes`)),
+      h('div', { class: 'eyebrow' }, partnerYes ? h('span', { style: 'color:var(--accent)' }, `${otherName()} said yes`) : whenText(ev)),
       h('h3', {}, ev.title),
-      h('div', { class: 'when' }, whenText(ev)),
-      h('div', { class: 'where' }, ev.venue?.name || ''),
+      h('div', { class: 'muted small' }, [partnerYes ? whenText(ev) : '', ev.venue?.name].filter(Boolean).join(' · ')),
     ));
   attachDrag(cardEl, vote);
   return h('div', {},
     h('div', { class: 'swipe' }, cardEl),
     h('div', { class: 'swipebtns' },
-      h('button', { onclick: () => vote('no'), 'aria-label': 'No' }, '👎'),
-      h('button', { onclick: () => vote('maybe'), 'aria-label': 'Maybe' }, '☆'),
-      h('button', { onclick: () => vote('yes'), 'aria-label': 'Yes' }, '👍')),
-    h('p', { class: 'sub small', style: 'text-align:center' }, `${q.length} to go · swipe right for yes, left for no`));
+      h('button', { onclick: () => vote('no'), 'aria-label': 'No' }, icon('close', 22)),
+      h('button', { onclick: () => vote('maybe'), 'aria-label': 'Maybe' }, icon('star', 22)),
+      h('button', { onclick: () => vote('yes'), 'aria-label': 'Yes' }, icon('check', 22))),
+    h('p', { class: 'note', style: 'text-align:center' }, `${q.length} to go · swipe right for yes, left for no`));
 }
 
 function otherName() {
@@ -155,15 +155,14 @@ function attachDrag(el, vote) {
 function signInForm(root) {
   const email = h('input', { class: 'input', type: 'email', placeholder: 'Email', autocomplete: 'username' });
   const pw = h('input', { class: 'input', type: 'password', placeholder: 'Password', autocomplete: 'current-password' });
-  const msg = h('p', { class: 'sub' });
-  return h('div', { class: 'panel' },
-    h('h3', {}, 'Sign in to share picks'),
-    h('p', { class: 'sub' }, 'You each have your own login, so the app knows who said yes.'),
+  const msg = h('p', { class: 'note' });
+  return h('div', {},
+    h('p', { class: 'desc', style: 'margin-top:4px' }, 'Sign in to share picks. You each have your own login, so the app knows who said yes.'),
     h('div', { style: 'display:grid;gap:8px;margin:10px 0' }, email, pw),
-    h('button', { class: 'btn primary', style: 'width:100%', onclick: async () => {
+    h('button', { class: 'btn primary block', onclick: async () => {
       msg.textContent = 'Signing in…';
       try { await backend.signIn(email.value.trim(), pw.value); renderTogether(root); } catch (e) { msg.textContent = 'That didn’t work. Check the email and password.'; }
     } }, 'Sign in'),
-    h('p', {}, h('a', { href: '#', onclick: async (e) => { e.preventDefault(); if (!email.value) { msg.textContent = 'Type your email first.'; return; } await backend.resetPassword(email.value.trim()).catch(() => {}); msg.textContent = 'If that email has a login, a reset link is on its way.'; } }, 'Forgot password?')),
+    h('p', { class: 'note' }, h('a', { href: '#', onclick: async (e) => { e.preventDefault(); if (!email.value) { msg.textContent = 'Type your email first.'; return; } await backend.resetPassword(email.value.trim()).catch(() => {}); msg.textContent = 'If that email has a login, a reset link is on its way.'; } }, 'Forgot password?')),
     msg);
 }

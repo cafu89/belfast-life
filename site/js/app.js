@@ -1,6 +1,7 @@
 // App shell: loads data, draws the bottom tabs and the active tab.
 import { backend, loadData, onChange, state } from './store.js';
 import { $, h } from './util.js';
+import { icon } from './icons.js';
 import { renderWeekend } from './weekend.js';
 import { renderOnSale, onSaleCount } from './onsale.js';
 import { renderTogether, togetherBadge } from './together.js';
@@ -8,22 +9,22 @@ import { renderNews } from './news.js';
 import { renderSettings } from './settings.js';
 
 const TABS = [
-  { id: 'weekend', label: 'This weekend', ic: '🗓️', render: renderWeekend },
-  { id: 'onsale', label: 'On sale', ic: '🎟️', render: renderOnSale, badge: onSaleCount },
-  { id: 'together', label: 'Together', ic: '💞', render: renderTogether, badge: togetherBadge },
-  { id: 'news', label: 'News', ic: '📰', render: renderNews },
-  { id: 'settings', label: 'Settings', ic: '⚙️', render: renderSettings },
+  { id: 'weekend', label: 'What’s on', ic: 'calendar', render: renderWeekend },
+  { id: 'onsale', label: 'On sale', ic: 'ticket', render: renderOnSale, badge: onSaleCount },
+  { id: 'together', label: 'Together', ic: 'heart', render: renderTogether, badge: togetherBadge },
+  { id: 'news', label: 'News', ic: 'news', render: renderNews },
+  { id: 'settings', label: 'Settings', ic: 'settings', render: renderSettings },
 ];
 
 let current = (location.hash.slice(1) || 'weekend');
 if (!TABS.some((t) => t.id === current)) current = 'weekend';
 
 function drawTabs() {
-  $('#tabs').replaceChildren(...TABS.map((t) => {
+  $('#tabs').replaceChildren(h('div', { class: 'inner' }, TABS.map((t) => {
     const n = t.badge ? t.badge() : 0;
     return h('button', { class: current === t.id ? 'on' : '', onclick: () => go(t.id) },
-      h('span', { class: 'ic' }, t.ic), t.label, n ? h('span', { class: 'dot' }, String(n)) : null);
-  }));
+      icon(t.ic, 22), t.label, n ? h('span', { class: 'badge' }, String(n)) : null);
+  })));
 }
 
 function draw() {
