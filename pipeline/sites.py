@@ -4,12 +4,13 @@ Checked 15 Dec 2026 against the live pages (probe run on the `probe` branch):
   * Discover NI, Visit Belfast, Skiddle's listing pages, Oh Yeah and the Grand Opera House publish
     schema.org event markup; Craft NI has an iCal feed.
   * Council tourism sites (NewMind), Belfast City Council and The Black Box need small custom readers.
-  * Lyric, MAC, Theatre at the Mill, Island Arts (Spektrix) and EastSide, Crescent, Outburst (Ticketsolve)
-    load listings from their booking systems with JavaScript; SSE Arena, Ulster Hall, Waterfront and
+  * Lyric, GOH, MAC, Theatre at the Mill, Island Arts (Spektrix) and Crescent, Armagh (Ticketsolve) are
+    read from their booking systems' public show lists (pipeline/sources/booking.py; approved by Tom).
+    EastSide and Outburst's Ticketsolve feeds are empty. SSE Arena, Ulster Hall, Waterfront and
     Limelight sell through Ticketmaster. None of these are read directly yet.
 The daily source report (Settings tab) shows which ones are returning events.
 """
-from .sources import custom
+from .sources import booking, custom
 from .sources.structured import SiteSource
 
 SIMPLEVIEW_EVENT = r"/event/[^/]+/\d+/?$"
@@ -46,9 +47,6 @@ SITES: list[SiteSource] = [
     SiteSource("ohyeah", "Oh Yeah Music Centre", ["https://www.ohyeahbelfast.com/events"],
                detail_pattern=r"ohyeahbelfast\.com/events/[^/?#]+$", max_details=60, category="gig",
                venue={"name": "Oh Yeah Music Centre", "address": "15-21 Gordon Street", "town": "Belfast", "postcode": "BT1 2LG"}),
-    SiteSource("goh", "Grand Opera House", ["https://www.goh.co.uk/whats-on/"],
-               detail_pattern=r"goh\.co\.uk/whats-on/[a-z0-9-]+/?$", max_details=60, category="theatre",
-               venue={"name": "Grand Opera House", "address": "2-4 Great Victoria Street", "town": "Belfast", "postcode": "BT2 7HR"}),
     SiteSource("craftni", "Craft NI", ["https://craftni.org/events/list/?ical=1"], kind="ical", category="exhibition"),
 ]
 
@@ -56,6 +54,14 @@ SITES: list[SiteSource] = [
 CUSTOM = [
     ("belfastcity", "Belfast City Council", custom.belfastcity),
     ("lisburncastlereagh", "Visit Lisburn Castlereagh", custom.lisburn),
+    ("lyric", "Lyric Theatre", booking.lyric),
+    ("goh", "Grand Opera House", booking.goh),
+    ("mac", "The MAC", booking.mac),
+    ("islandarts", "Island Arts Centre", booking.island),
+    ("theatreatthemill", "Theatre at the Mill", booking.mill),
+    ("crescent", "Crescent Arts Centre", booking.crescent),
+    ("marketplace", "Market Place Theatre, Armagh", booking.marketplace),
+    ("armaghvenues", "Armagh venues", booking.armagh),
     ("causeway", "Visit Causeway Coast and Glens", custom.causeway),
     ("derrystrabane", "Visit Derry", custom.derry),
     ("ardsnorthdown", "Visit Ards and North Down", custom.ards),
