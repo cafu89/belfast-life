@@ -10,7 +10,7 @@ on sale soon, shared picks for two people, and local news headlines.
 * `.github/workflows/daily.yml` – runs the pipeline every morning and publishes the site.
 * `data/overrides.json` (optional) – manual fixes: `{"merge": [[id1, id2]], "split": [[id1, id2]]}`.
 
-Keys are stored as repository secrets: `TICKETMASTER_KEY`, `SKIDDLE_KEY`, `ORS_KEY`.
+Optional keys are stored as repository secrets: `SKIDDLE_KEY`, `ORS_KEY`, and `TICKETMASTER_KEY` (not used for now). A source whose key is missing is skipped.
 Logins for the Together tab use Firebase (free Spark plan); see `site/firebase-config.js` and `firestore.rules`.
 
 Run locally: `pip install -r requirements.txt && python -m pipeline.build`, then serve `site/`.

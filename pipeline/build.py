@@ -20,6 +20,7 @@ from .geo import Geo
 from .models import Event, norm_text
 from .news import fetch_news
 from .sites import CUSTOM, SITES
+from .config import SKIDDLE_KEY, TICKETMASTER_KEY
 from .sources import skiddle, ticketmaster
 from .sources.base import in_window
 from .sources.structured import fetch_site
@@ -28,8 +29,11 @@ log = logging.getLogger("build")
 
 
 def all_sources():
-    yield "ticketmaster", "Ticketmaster", ticketmaster.fetch
-    yield "skiddle", "Skiddle", skiddle.fetch
+    # Keyed APIs are optional: with no key set they are left out, not reported as failing.
+    if TICKETMASTER_KEY:
+        yield "ticketmaster", "Ticketmaster", ticketmaster.fetch
+    if SKIDDLE_KEY:
+        yield "skiddle", "Skiddle", skiddle.fetch
     for site in SITES:
         yield site.id, site.name, (lambda s=site: fetch_site(s))
     yield from CUSTOM
