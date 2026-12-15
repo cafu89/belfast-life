@@ -67,7 +67,7 @@ class Event:
         return d
 
 
-_STOP = re.compile(r"\b(the|a|an|live|at|in|presents?|tour|ft|feat|featuring|and|&)\b")
+_STOP = re.compile(r"\b(the|a|an|live|at|in|on|of|presents?|tour|ft|feat|featuring|and|&|20\d\d)\b")
 
 
 def norm_text(s: str) -> str:

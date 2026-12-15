@@ -11,17 +11,17 @@ from .models import Event
 
 CATEGORY_RULES: list[tuple[str, list[str]]] = [
     # order matters: first match wins
-    ("market", ["market", "craft fair", "food fair", "christmas fair", "makers", "car boot", "flea", "food festival", "street food", "farmers"]),
-    ("family", ["family", "kids", "children", "toddler", "storytime", "story time", "panto", "pantomime", "santa", "easter egg", "half term", "halloween trail", "for all ages", "junior"]),
+    ("market", ["market", "pop up shop", "pop-up shop", "shopping", "afternoon tea", "christmas shop", "craft fair", "food fair", "christmas fair", "makers", "car boot", "flea", "food festival", "street food", "farmers"]),
+    ("family", ["family", "kids", "children", "toddler", "storytime", "story time", "panto", "pantomime", "santa", "grotto", "elf", "christmas experience", "lapland", "easter egg", "half term", "halloween trail", "for all ages", "junior"]),
     ("sport", ["vs", "fc", "rugby", "football", "gaa", "hockey", "giants", "ulster rugby", "match", "boxing", "darts", "snooker", "basketball", "athletics"]),
     ("theatre", ["theatre", "comedy", "comedian", "stand-up", "stand up", "musical", "play", "opera", "ballet", "dance", "drama", "improv", "cabaret", "magic show", "circus"]),
     ("gig", ["concert", "gig", "live music", "orchestra", "band", "dj", "album", "tribute", "choir", "symphony", "acoustic", "festival"]),
-    ("exhibition", ["exhibition", "museum", "gallery", "art show", "display", "installation"]),
-    ("outdoor", ["walk", "tour", "hike", "trail", "parkrun", "cycle", "kayak", "garden", "nature", "wildlife", "beach", "forest", "boat trip"]),
-    ("talk", ["talk", "workshop", "lecture", "class", "course", "masterclass", "q&a", "book launch", "reading", "seminar", "tasting"]),
+    ("exhibition", ["exhibition", "museum", "gallery", "art show", "display", "installation", "photography", "showcase"]),
+    ("outdoor", ["walk", "walking tour", "tour", "hike", "trail", "light trail", "lights", "gardens", "parkrun", "cycle", "kayak", "garden", "nature", "wildlife", "beach", "forest", "boat trip"]),
+    ("talk", ["talk", "workshop", "sound spa", "sound bath", "wreath making", "lecture", "class", "course", "masterclass", "q&a", "book launch", "reading", "seminar", "tasting"]),
 ]
 
-ADULT_HINTS = ["18+", "over 18", "over-18", "adults only", "strictly 18", "nightclub", "club night", "21+", "burlesque", "after dark", "late night", "bingo loco", "drag brunch"]
+ADULT_HINTS = ["18+", "over 18", "over-18", "adults only", "strictly 18", "nightclub", "club night", "21+", "burlesque", "bingo loco", "drag brunch", "party night", "christmas party"]
 KID_HINTS = ["family", "kids", "children", "toddler", "all ages", "under 12", "under-12", "child ticket", "family ticket", "storytime", "panto", "santa", "suitable for all"]
 
 OUTDOOR_HINTS = ["outdoor", "park", "walk", "trail", "hike", "garden", "beach", "forest", "parkrun", "cycle", "kayak", "open air", "open-air", "boat", "festival site", "field", "square", "harbour", "lough", "mountain", "glen", "zoo"]

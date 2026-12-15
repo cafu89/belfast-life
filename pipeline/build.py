@@ -144,9 +144,11 @@ def suggest_sources(events: list[Event]) -> list[dict]:
     direct = {norm_text(s.venue.get("name", "") or s.name) for s in SITES} | {norm_text(n) for _, n, _ in CUSTOM}
     counts: Counter = Counter()
     towns = {}
+    from .dedupe import _generic
+
     for ev in events:
         n = norm_text(ev.venue.name)
-        if not n or any(n in d or d in n for d in direct if d):
+        if not n or _generic(ev.venue) or "," in ev.venue.name or any(n in d or d in n for d in direct if d):
             continue
         counts[n] += 1
         towns[n] = (ev.venue.name, ev.venue.town, (ev.venue.drive_min or 999))

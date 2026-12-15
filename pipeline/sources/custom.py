@@ -70,11 +70,12 @@ def newmind(source_id: str, name: str, base: str, paths: list[str], town_default
                     dates = [d0]
                 tm = re.search(r"\b(\d{1,2}):(\d{2})\b", label)
                 for d in dates:
+                    looks_like_place = label not in ("Season", "") and not re.search(r"\d|\b(am|pm|daily|daytime|evening|music|times?)\b", label, re.I)
                     ev = Event(title=title, source=source_id, url=link,
-                               venue=Venue(name=label if label not in ("Season", "") and not tm else "", town=_clean(loc.get_text()) if loc else town_default))
+                               venue=Venue(name=label if looks_like_place else "", town=_clean(loc.get_text()) if loc else town_default))
                     start = f"{d.isoformat()}T{tm.group(1).zfill(2)}:{tm.group(2)}:00" if tm else d.isoformat()
                     set_times(ev, start, d1.isoformat() if d1 and d1 > d else None)
-                    ev.description = desc[:400]
+                    ev.description = (f"{label}. " if label not in ("Season", "") and not looks_like_place else "") + desc[:400]
                     ev.image = img_url if "placeholder" not in img_url else ""
                     ev.sources = [{"name": name, "url": link}]
                     if not ev.venue.name:
