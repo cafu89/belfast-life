@@ -19,7 +19,8 @@ from .dedupe import dedupe
 from .geo import Geo
 from .models import Event, norm_text
 from .news import fetch_news
-from .sites import SITES
+from .sites import CUSTOM, SITES
+from .config import SKIDDLE_KEY, TICKETMASTER_KEY
 from .sources import skiddle, ticketmaster
 from .sources.base import in_window
 from .sources.structured import fetch_site
@@ -28,10 +29,14 @@ log = logging.getLogger("build")
 
 
 def all_sources():
-    yield "ticketmaster", "Ticketmaster", ticketmaster.fetch
-    yield "skiddle", "Skiddle", skiddle.fetch
+    # Keyed APIs are optional: with no key set they are left out, not reported as failing.
+    if TICKETMASTER_KEY:
+        yield "ticketmaster", "Ticketmaster", ticketmaster.fetch
+    if SKIDDLE_KEY:
+        yield "skiddle", "Skiddle", skiddle.fetch
     for site in SITES:
         yield site.id, site.name, (lambda s=site: fetch_site(s))
+    yield from CUSTOM
 
 
 def _load(path, default):
@@ -140,12 +145,14 @@ def suggest_sources(events: list[Event]) -> list[dict]:
 
     Reading the venue's own site usually finds smaller events the big sites miss.
     """
-    direct = {norm_text(s.venue.get("name", "") or s.name) for s in SITES}
+    direct = {norm_text(s.venue.get("name", "") or s.name) for s in SITES} | {norm_text(n) for _, n, _ in CUSTOM}
     counts: Counter = Counter()
     towns = {}
+    from .dedupe import _generic
+
     for ev in events:
         n = norm_text(ev.venue.name)
-        if not n or any(n in d or d in n for d in direct if d):
+        if not n or _generic(ev.venue) or "," in ev.venue.name or any(n in d or d in n for d in direct if d):
             continue
         counts[n] += 1
         towns[n] = (ev.venue.name, ev.venue.town, (ev.venue.drive_min or 999))

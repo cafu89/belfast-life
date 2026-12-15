@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Belfast Life</title>
+  <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e0e0e" media="(prefers-color-scheme: dark)">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Belfast Life">
+  <meta name="robots" content="noindex">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    // Apply the chosen look before the page draws, to avoid a flash.
+    try { const m = new URLSearchParams(location.search).get('mode') || localStorage.getItem('bl.mode'); if (m) document.documentElement.dataset.mode = m; } catch {}
+  </script>
+</head>
+<body>
+  <main>
+    <section class="view" id="view"><p class="muted" style="padding:80px 0;text-align:center">Loading…</p></section>
+  </main>
+  <nav class="tabs" id="tabs"></nav>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

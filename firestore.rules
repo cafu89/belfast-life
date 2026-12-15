@@ -1,0 +1,12 @@
+rules_version = '2';
+// Only the two of us can read or write. Replace the emails with your own two login emails.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function allowed() {
+      return request.auth != null && request.auth.token.email in ['YOUR-EMAIL@example.com', 'PARTNER-EMAIL@example.com'];
+    }
+    match /votes/{id} { allow read: if allowed(); allow write: if allowed() && (request.resource == null || request.resource.data.uid == request.auth.uid) && id.matches(request.auth.uid + '__.*'); }
+    match /maybe/{id} { allow read, write: if allowed(); }
+    match /prefs/{uid} { allow read, write: if allowed() && uid == request.auth.uid; }
+  }
+}

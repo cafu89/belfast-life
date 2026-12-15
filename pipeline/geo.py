@@ -162,7 +162,7 @@ class Geo:
             locs = [[home[1], home[0]]] + [[float(p.split(",")[1]), float(p.split(",")[0])] for p in chunk]
             try:
                 r = self.s.post(
-                    "https://api.openrouteservice.org/v2/matrix/driving-car",
+                    "https://api.heigit.org/openrouteservice/v2/matrix/driving-car",
                     json={"locations": locs, "sources": [0], "destinations": list(range(1, len(locs))), "metrics": ["duration"]},
                     headers={"Authorization": ORS_KEY, "Content-Type": "application/json"}, timeout=60,
                 )
