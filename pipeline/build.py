@@ -19,7 +19,7 @@ from .dedupe import dedupe
 from .geo import Geo
 from .models import Event, norm_text
 from .news import fetch_news
-from .sites import SITES
+from .sites import CUSTOM, SITES
 from .sources import skiddle, ticketmaster
 from .sources.base import in_window
 from .sources.structured import fetch_site
@@ -32,6 +32,7 @@ def all_sources():
     yield "skiddle", "Skiddle", skiddle.fetch
     for site in SITES:
         yield site.id, site.name, (lambda s=site: fetch_site(s))
+    yield from CUSTOM
 
 
 def _load(path, default):
@@ -140,7 +141,7 @@ def suggest_sources(events: list[Event]) -> list[dict]:
 
     Reading the venue's own site usually finds smaller events the big sites miss.
     """
-    direct = {norm_text(s.venue.get("name", "") or s.name) for s in SITES}
+    direct = {norm_text(s.venue.get("name", "") or s.name) for s in SITES} | {norm_text(n) for _, n, _ in CUSTOM}
     counts: Counter = Counter()
     towns = {}
     for ev in events:

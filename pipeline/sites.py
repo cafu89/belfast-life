@@ -1,40 +1,41 @@
-"""Venue, council and listing websites read each day.
+"""Websites read each day, besides the Ticketmaster and Skiddle APIs.
 
-Each entry is a first guess at where the site lists events. The daily source report (Settings tab)
-shows which ones return events; ones that don't get a custom reader or are removed.
+Checked 15 Dec 2026 against the live pages:
+  * Discover NI and Visit Belfast list events with schema.org markup on each event page.
+  * Council tourism sites, Belfast City Council and The Black Box need small custom readers.
+  * The Lyric, Grand Opera House, The MAC, W5, Waterfront/Ulster Hall and EastSide Arts load their
+    listings with JavaScript from their booking systems, so they aren't read directly yet. Their
+    bigger shows mostly appear via Ticketmaster or Discover NI.
+The daily source report (Settings tab) shows which ones are returning events.
 """
+from .sources import custom
 from .sources.structured import SiteSource
 
-DETAIL = r"/(whats-on|events?|event|shows?|whatson|programme)/[^/?#]+/?$"
-SKIP_CINEMA = r"gift voucher|membership|^private hire"
+SIMPLEVIEW_EVENT = r"/event/[^/]+/\d+/?$"
 
 SITES: list[SiteSource] = [
-    # Listing sites
-    SiteSource("visitbelfast", "Visit Belfast", ["https://visitbelfast.com/whats-on/"], detail_pattern=DETAIL, max_details=80),
-    SiteSource("discoverni", "Discover Northern Ireland", ["https://discovernorthernireland.com/whats-on"], detail_pattern=DETAIL, max_details=80),
-    SiteSource("belfastcity", "Belfast City Council", ["https://www.belfastcity.gov.uk/events"], detail_pattern=r"/events/[^/?#]+/?$", max_details=40),
-    SiteSource("lisburncastlereagh", "Visit Lisburn Castlereagh", ["https://www.visitlisburncastlereagh.com/whats-on"], detail_pattern=DETAIL, max_details=40),
-    SiteSource("ardsnorthdown", "Visit Ards and North Down", ["https://www.visitardsandnorthdown.com/whats-on"], detail_pattern=DETAIL, max_details=40),
-    # Venues
-    SiteSource("lyric", "Lyric Theatre", ["https://lyrictheatre.co.uk/whats-on"], detail_pattern=DETAIL, indoor=True,
-               venue={"name": "Lyric Theatre", "town": "Belfast", "postcode": "BT9 5FB"}),
-    SiteSource("goh", "Grand Opera House", ["https://www.goh.co.uk/whats-on/"], detail_pattern=DETAIL, indoor=True,
-               venue={"name": "Grand Opera House", "town": "Belfast", "postcode": "BT2 7HR"}),
-    SiteSource("mac", "The MAC", ["https://themaclive.com/whats-on"], detail_pattern=DETAIL, indoor=True,
-               venue={"name": "The MAC", "town": "Belfast", "postcode": "BT1 2LG"}),
-    SiteSource("waterfront", "Belfast Waterfront & Ulster Hall", ["https://www.waterfront.co.uk/whats-on/", "https://www.ulsterhall.co.uk/whats-on/"],
-               detail_pattern=DETAIL, indoor=True),
-    SiteSource("nmni", "National Museums NI", ["https://www.nmni.com/whats-on"], detail_pattern=DETAIL, indoor=None, max_details=40),
-    SiteSource("w5", "W5", ["https://www.w5online.co.uk/whats-on"], detail_pattern=DETAIL, indoor=True, kid_friendly=True,
-               venue={"name": "W5", "town": "Belfast", "postcode": "BT3 9QQ"}),
-    SiteSource("titanic", "Titanic Belfast", ["https://www.titanicbelfast.com/whats-on/"], detail_pattern=DETAIL, indoor=True,
-               venue={"name": "Titanic Belfast", "town": "Belfast", "postcode": "BT3 9EP"}),
-    SiteSource("eastside", "EastSide Arts", ["https://www.eastsidearts.net/whats-on"], detail_pattern=DETAIL,
-               venue={"name": "", "town": "Belfast"}),
-    SiteSource("strand", "Strand Arts Centre", ["https://www.strandartscentre.com/whats-on"], detail_pattern=DETAIL, indoor=True,
-               skip_title=SKIP_CINEMA, venue={"name": "Strand Arts Centre", "town": "Belfast", "postcode": "BT4 1AH"}),
-    SiteSource("crescent", "Crescent Arts Centre", ["https://www.crescentarts.org/whats-on"], detail_pattern=DETAIL, indoor=True,
-               venue={"name": "Crescent Arts Centre", "town": "Belfast", "postcode": "BT7 1NH"}),
-    SiteSource("blackbox", "Black Box", ["https://www.blackboxbelfast.com/whats-on"], detail_pattern=DETAIL, indoor=True,
-               venue={"name": "Black Box", "town": "Belfast", "postcode": "BT1 2LG"}),
+    SiteSource("discoverni", "Discover Northern Ireland", [
+        "https://discovernorthernireland.com/whats-on/",
+        "https://discovernorthernireland.com/whats-on/family-events/",
+        "https://discovernorthernireland.com/whats-on/music-events/",
+        "https://discovernorthernireland.com/whats-on/food-drink/",
+        "https://discovernorthernireland.com/whats-on/arts-and-theatre-events/",
+        "https://discovernorthernireland.com/whats-on/sports-events/",
+    ], detail_pattern=SIMPLEVIEW_EVENT, max_details=150),
+    SiteSource("visitbelfast", "Visit Belfast", [
+        "https://visitbelfast.com/whats-on/",
+        "https://visitbelfast.com/whats-on/this-weekend/",
+        "https://visitbelfast.com/whats-on/this-week/",
+        "https://visitbelfast.com/whats-on/childrens-events/",
+        "https://visitbelfast.com/whats-on/free-events-in-belfast/",
+        "https://visitbelfast.com/whats-on/art-exhibitions/",
+    ], detail_pattern=SIMPLEVIEW_EVENT, max_details=120),
+]
+
+# Sites with custom readers: (id, display name, function)
+CUSTOM = [
+    ("belfastcity", "Belfast City Council", custom.belfastcity),
+    ("lisburncastlereagh", "Visit Lisburn Castlereagh", custom.lisburn),
+    ("ardsnorthdown", "Visit Ards and North Down", custom.ards),
+    ("blackbox", "The Black Box", custom.blackbox),
 ]
