@@ -91,6 +91,16 @@ def _month_paths() -> list[str]:
     return [f"/whats-on/{m}-events" for m in months]
 
 
+def causeway() -> list[Event]:
+    return newmind("causeway", "Visit Causeway Coast and Glens", "https://www.visitcausewaycoastandglens.com",
+                   ["/whats-on", "/whats-on/all-events"], "Coleraine")
+
+
+def derry() -> list[Event]:
+    return newmind("derrystrabane", "Visit Derry", "https://www.visitderry.com",
+                   ["/whats-on", "/whats-on/all-events"], "Derry")
+
+
 def lisburn() -> list[Event]:
     return newmind("lisburncastlereagh", "Visit Lisburn Castlereagh", "https://www.visitlisburncastlereagh.com",
                    ["/whats-on", *_month_paths()], "Lisburn")

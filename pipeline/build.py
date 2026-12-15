@@ -16,7 +16,7 @@ from datetime import datetime, timedelta
 from . import classify as classify_mod
 from .config import CATEGORY_LABELS, DEFAULT_LENGTHS, HOME_POSTCODE, ONSALE_DAYS, SITE_DATA, STATE_DIR, TZ
 from .dedupe import dedupe
-from .geo import Geo
+from .geo import Geo, in_ni_area
 from .models import Event, norm_text
 from .news import fetch_news
 from .sites import CUSTOM, SITES
@@ -101,6 +101,8 @@ def run(only: set[str] | None = None, skip_news: bool = False):
     geo = Geo()
     for ev in collected:
         geo.locate(ev)
+    # Wide listing sites (e.g. Skiddle) can include events in Britain; keep only NI and nearby.
+    collected = [e for e in collected if e.venue.lat is None or in_ni_area(e.venue.lat, e.venue.lon)]
 
     events = dedupe(collected)
     events = [e for e in events if in_window(e) or _onsale_soon(e, now)]
