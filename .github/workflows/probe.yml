@@ -20,7 +20,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mv probe/out /tmp/probe-out
+          mv probe/out2 /tmp/probe-out
           git checkout --orphan probe-results
           git rm -rf -q .
           cp -r /tmp/probe-out/. .
