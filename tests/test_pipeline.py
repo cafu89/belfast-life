@@ -84,3 +84,17 @@ def test_classify_rules():
     assert e.category == "outdoor" and e.indoor is False
     e = classify(Event(title="Display of rare maps", source="x", url="u", venue=Venue(name="Linen Hall Library")))
     assert e.category == "exhibition"  # 'display' must not match 'play'
+
+
+def test_titanic_listing():
+    from pipeline.sources import custom
+    html = """
+    <div class="c-events-listing-item c-signpost-item"><h3 class="c-signpost-item-title">Pass</h3>
+    <div class="c-signpost-date-range"><span>01 Apr 2022</span><span> - 21 Mar 2028</span></div>
+    <a class="c-signpost-item-link" href="/x/pass"><div class="c-signpost-item-tag">Offer</div></a></div>
+    <div class="c-events-listing-item c-signpost-item"><h3 class="c-signpost-item-title">Festive Fayre</h3>
+    <div class="c-signpost-date-range"><span>28 Nov 2026</span><span> - 31 Dec 2099</span></div>
+    <a class="c-signpost-item-link" href="/x/fayre"><div class="c-signpost-item-tag">Event</div></a></div>"""
+    evs = custom.titanic_parse(html)
+    assert [e.title for e in evs] == ["Festive Fayre"]
+    assert evs[0].url == "https://www.titanicbelfast.com/x/fayre"

@@ -63,4 +63,5 @@ CUSTOM = [
     ("derrystrabane", "Visit Derry", custom.derry),
     ("ardsnorthdown", "Visit Ards and North Down", custom.ards),
     ("blackbox", "The Black Box", custom.blackbox),
+    ("titanic", "Titanic Belfast", custom.titanic),
 ]

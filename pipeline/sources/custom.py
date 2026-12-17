@@ -151,6 +151,43 @@ def blackbox() -> list[Event]:
     return out
 
 
+# ---------- Titanic Belfast ----------
+
+def titanic_parse(html: str, base: str = "https://www.titanicbelfast.com") -> list[Event]:
+    """Offers & Events listing. Cards tagged 'Event' only (ticket offers are skipped)."""
+    soup = BeautifulSoup(html, "html.parser")
+    out = []
+    for card in soup.select(".c-events-listing-item"):
+        tag = card.select_one(".c-signpost-item-tag")
+        if not tag or _clean(tag.get_text()).lower() != "event":
+            continue
+        title_el = card.select_one(".c-signpost-item-title")
+        link_el = card.select_one("a.c-signpost-item-link")
+        spans = [_clean(x.get_text(" ").lstrip("- ")) for x in card.select(".c-signpost-date-range span")]
+        spans = [x for x in spans if x]
+        if not title_el or not link_el or not spans:
+            continue
+        d0 = _date(spans[0])
+        d1 = _date(spans[1]) if len(spans) > 1 else None
+        if not d0:
+            continue
+        ev = Event(title=_clean(title_el.get_text()), source="titanic", url=urljoin(base, link_el["href"]),
+                   venue=Venue(name="Titanic Belfast", address="1 Olympic Way, Queen's Road", town="Belfast", postcode="BT3 9EP"))
+        set_times(ev, d0.isoformat(), d1.isoformat() if d1 and d1 > d0 else None)
+        img = card.select_one("img")
+        ev.image = urljoin(base, img.get("src", "")) if img else ""
+        ev.indoor = True
+        ev.sources = [{"name": "Titanic Belfast", "url": ev.url}]
+        if in_window(ev):
+            out.append(ev)
+    return out
+
+
+def titanic() -> list[Event]:
+    s = session()
+    return titanic_parse(get(s, "https://www.titanicbelfast.com/visitor-information/offers-events", delay=0.5).text)
+
+
 # ---------- Belfast City Council events ----------
 
 WEEKDAY = re.compile(r"\b(mon|tues|wednes|thurs|fri|satur|sun)day\b,?\s*", re.I)
