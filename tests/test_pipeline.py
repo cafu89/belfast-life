@@ -103,9 +103,12 @@ def test_titanic_listing():
 def test_cathedral_parse():
     from pipeline.sources import custom
     assert custom.cathedral_parse("&nbsp;") == []
-    html = """<div class="event"><a href="/events/carols/"><h3>Carols by Candlelight</h3></a>
-    <p>23 December 2099 7.30pm</p></div>
+    from datetime import date, timedelta
+    d = date.today() + timedelta(days=5)
+    when = f"{d.day} {d.strftime('%B %Y')} 7.30pm"
+    html = f"""<div class="event"><a href="/events/carols/"><h3>Carols by Candlelight</h3></a>
+    <p>{when}</p></div>
     <div class="event"><a href="/events/undated/"><h3>No date here</h3></a></div>"""
     evs = custom.cathedral_parse(html)
     assert [e.title for e in evs] == ["Carols by Candlelight"]
-    assert evs[0].date == "2099-12-23" and evs[0].time_known
+    assert evs[0].date == d.isoformat() and evs[0].time_known
