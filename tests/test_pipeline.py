@@ -112,3 +112,16 @@ def test_cathedral_parse():
     evs = custom.cathedral_parse(html)
     assert [e.title for e in evs] == ["Carols by Candlelight"]
     assert evs[0].date == d.isoformat() and evs[0].time_known
+
+
+def test_failed_source_keeps_last_good_events(tmp_path, monkeypatch):
+    from pipeline import build
+    from pipeline.models import Event, Venue
+
+    monkeypatch.setattr(build, "CACHE_DIR", tmp_path)
+    ev = Event(title="Gig", source="x", url="u", date="2099-01-01", end_date="2099-01-01",
+               venue=Venue(name="Hall", town="Belfast", lat=54.6, lon=-5.9))
+    build._save_cache("x", [ev])
+    back = build._load_cache("x")
+    assert len(back) == 1 and back[0].title == "Gig" and back[0].venue.name == "Hall"
+    assert build._load_cache("missing") == []

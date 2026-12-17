@@ -63,6 +63,26 @@ def _onsale_soon(ev: Event, now: datetime) -> bool:
     return False
 
 
+CACHE_DIR = STATE_DIR / "cache"
+# A source that returns nothing is treated as down if it normally has at least this many events.
+MIN_EXPECTED = 5
+
+
+def _save_cache(sid: str, evs: list[Event]) -> None:
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    (CACHE_DIR / f"{sid}.json").write_text(json.dumps([e.to_json() for e in evs], separators=(",", ":")))
+
+
+def _load_cache(sid: str) -> list[Event]:
+    path = CACHE_DIR / f"{sid}.json"
+    if not path.exists():
+        return []
+    try:
+        return [Event.from_json(d) for d in json.loads(path.read_text())]
+    except (ValueError, TypeError, KeyError):
+        return []
+
+
 def run(only: set[str] | None = None, skip_news: bool = False):
     now = datetime.now(TZ)
     prev_status = {s["id"]: s for s in _load(SITE_DATA / "status.json", {}).get("sources", [])}
@@ -76,15 +96,25 @@ def run(only: set[str] | None = None, skip_news: bool = False):
         st = {"id": sid, "name": name, "count": 0, "previous": prev.get("count"), "ok": True, "error": "",
               "checked_at": now.isoformat(), "last_success": prev.get("last_success", "")}
         t0 = time.time()
+        evs = None
         try:
             evs = fn()
+            if not evs and (prev.get("count") or 0) >= MIN_EXPECTED:
+                raise RuntimeError(f"returned no events (normally about {prev['count']})")
             st["count"] = len(evs)
             st["last_success"] = now.isoformat()
+            _save_cache(sid, evs)
             collected.extend(evs)
         except Exception as exc:
             st["ok"] = False
             st["error"] = f"{type(exc).__name__}: {str(exc)[:200]}"
             log.warning("source %s failed: %s", sid, st["error"])
+            # Keep showing the last good events (past ones drop out by date) and say so.
+            cached = _load_cache(sid)
+            if cached:
+                st["stale"] = True
+                st["count"] = len(cached)
+                collected.extend(cached)
         st["seconds"] = round(time.time() - t0, 1)
         # Health check: nothing, or far fewer than last time, usually means the site changed.
         if st["ok"] and st["count"] == 0:

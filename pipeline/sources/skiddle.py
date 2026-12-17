@@ -1,6 +1,8 @@
 """Skiddle events API (free key). Its public docs repo was archived in 2024, so it may stop working."""
 from __future__ import annotations
 
+import time
+
 from ..config import SKIDDLE_KEY
 from ..models import Event, Venue
 from .base import get, session, set_times, window
@@ -68,7 +70,17 @@ def fetch() -> list[Event]:
             "minDate": start.date().isoformat(), "maxDate": end.date().isoformat(),
             "limit": 100, "offset": offset, "order": "date", "description": 1,
         }
-        data = get(s, API, params=params, delay=0.3).json()
+        resp = get(s, API, params=params, delay=0.3)
+        try:
+            data = resp.json()
+        except ValueError:
+            # Skiddle sometimes answers with an empty page when asked too often: wait, then try once more.
+            time.sleep(20)
+            resp = get(s, API, params=params)
+            try:
+                data = resp.json()
+            except ValueError:
+                raise RuntimeError(f"Skiddle API gave no data (HTTP {resp.status_code}, {len(resp.content)} bytes)")
         if str(data.get("error", "0")) not in ("0", "", "None"):
             raise RuntimeError(f"Skiddle error: {data.get('errormessage') or data.get('error')}")
         results = data.get("results") or []

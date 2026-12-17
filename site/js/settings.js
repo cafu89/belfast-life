@@ -81,7 +81,7 @@ function sourcesPanel() {
     h('p', { class: 'note' }, `Last refresh ${timeAgo(st.generated_at)}. ${state.data?.meta?.count ?? 0} events after merging duplicates.`),
     st.sources.map((x) => h('div', { class: 'src' },
       h('span', {}, x.name),
-      h('span', { class: x.ok && !x.warning ? 'ok' : 'bad' }, x.ok ? `${x.count} events${x.warning ? ` · ${x.warning}` : ''}` : 'failed'))),
+      h('span', { class: x.ok && !x.warning ? 'ok' : 'bad' }, x.ok ? `${x.count} events${x.warning ? ` · ${x.warning}` : ''}` : (x.stale ? `not updated today · showing last good ${x.count} events` : 'failed')))),
     st.news_feeds && h('div', { class: 'note', style: 'margin-top:10px' }, 'News feeds'),
     (st.news_feeds || []).map((x) => h('div', { class: 'src' }, h('span', {}, x.name), h('span', { class: x.ok ? 'ok' : 'bad' }, x.ok ? `${x.count} headlines` : 'failed'))),
     st.suggestions?.length > 0 && h('div', {},
