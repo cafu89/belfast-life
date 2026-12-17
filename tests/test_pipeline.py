@@ -84,3 +84,31 @@ def test_classify_rules():
     assert e.category == "outdoor" and e.indoor is False
     e = classify(Event(title="Display of rare maps", source="x", url="u", venue=Venue(name="Linen Hall Library")))
     assert e.category == "exhibition"  # 'display' must not match 'play'
+
+
+def test_titanic_listing():
+    from pipeline.sources import custom
+    html = """
+    <div class="c-events-listing-item c-signpost-item"><h3 class="c-signpost-item-title">Pass</h3>
+    <div class="c-signpost-date-range"><span>01 Apr 2022</span><span> - 21 Mar 2028</span></div>
+    <a class="c-signpost-item-link" href="/x/pass"><div class="c-signpost-item-tag">Offer</div></a></div>
+    <div class="c-events-listing-item c-signpost-item"><h3 class="c-signpost-item-title">Festive Fayre</h3>
+    <div class="c-signpost-date-range"><span>28 Nov 2026</span><span> - 31 Dec 2099</span></div>
+    <a class="c-signpost-item-link" href="/x/fayre"><div class="c-signpost-item-tag">Event</div></a></div>"""
+    evs = custom.titanic_parse(html)
+    assert [e.title for e in evs] == ["Festive Fayre"]
+    assert evs[0].url == "https://www.titanicbelfast.com/x/fayre"
+
+
+def test_cathedral_parse():
+    from pipeline.sources import custom
+    assert custom.cathedral_parse("&nbsp;") == []
+    from datetime import date, timedelta
+    d = date.today() + timedelta(days=5)
+    when = f"{d.day} {d.strftime('%B %Y')} 7.30pm"
+    html = f"""<div class="event"><a href="/events/carols/"><h3>Carols by Candlelight</h3></a>
+    <p>{when}</p></div>
+    <div class="event"><a href="/events/undated/"><h3>No date here</h3></a></div>"""
+    evs = custom.cathedral_parse(html)
+    assert [e.title for e in evs] == ["Carols by Candlelight"]
+    assert evs[0].date == d.isoformat() and evs[0].time_known
