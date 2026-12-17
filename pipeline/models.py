@@ -66,6 +66,15 @@ class Event:
         d = asdict(self)
         return d
 
+    @classmethod
+    def from_json(cls, d: dict) -> "Event":
+        """Rebuild an event saved with to_json (used to keep the last good data from a source)."""
+        d = dict(d)
+        d["venue"] = Venue(**{k: v for k, v in (d.get("venue") or {}).items() if k in Venue.__dataclass_fields__})
+        d["on_sale"] = [OnSale(**o) for o in d.get("on_sale") or []]
+        known = cls.__dataclass_fields__
+        return cls(**{k: v for k, v in d.items() if k in known})
+
 
 _STOP = re.compile(r"\b(the|a|an|live|at|in|on|of|presents?|tour|ft|feat|featuring|and|&|20\d\d)\b")
 
