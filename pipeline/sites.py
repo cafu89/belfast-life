@@ -64,4 +64,5 @@ CUSTOM = [
     ("ardsnorthdown", "Visit Ards and North Down", custom.ards),
     ("blackbox", "The Black Box", custom.blackbox),
     ("titanic", "Titanic Belfast", custom.titanic),
+    ("cathedral", "St Anne's Cathedral", custom.cathedral),
 ]

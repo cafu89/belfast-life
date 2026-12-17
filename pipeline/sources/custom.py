@@ -188,6 +188,74 @@ def titanic() -> list[Event]:
     return titanic_parse(get(s, "https://www.titanicbelfast.com/visitor-information/offers-events", delay=0.5).text)
 
 
+# ---------- St Anne's Cathedral (Belfast Cathedral) ----------
+
+CATHEDRAL = "https://belfastcathedral.org"
+
+
+def cathedral_parse(html: str) -> list[Event]:
+    """Cards from the events page's own 'Load More' list. Each card links to /events/<slug>/.
+
+    Cards without a readable date are skipped (we never invent one). An empty list is normal:
+    the cathedral often has nothing upcoming.
+    """
+    soup = BeautifulSoup(html or "", "html.parser")
+    out, seen = [], set()
+    for a in soup.select("a[href*='/events/']"):
+        link = urljoin(CATHEDRAL, a.get("href", ""))
+        if link.rstrip("/") == CATHEDRAL + "/events" or link in seen:
+            continue
+        card = a
+        for _ in range(4):  # climb to the card that holds the title and date text
+            if card.parent is not None and card.parent.name not in ("body", "[document]"):
+                card = card.parent
+            if card.select_one("h1, h2, h3, h4, .title") and re.search(r"\d{4}", card.get_text(" ")):
+                break
+        title_el = card.select_one("h1, h2, h3, h4, .title") or a
+        title = _clean(title_el.get_text())
+        text = _clean(card.get_text(" "))
+        m = re.search(r"\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]{3,9}\s+\d{4}", text)
+        d = _date(m.group()) if m else None
+        if not title or not d:
+            continue
+        tm = TIME.search(text)
+        ev = Event(title=title, source="cathedral", url=link,
+                   venue=Venue(name="St Anne's Cathedral", address="Donegall Street", town="Belfast", postcode="BT1 2HB"))
+        if tm:
+            raw = tm.group(1).replace(" ", "").replace(".", ":").upper()
+            t = datetime.strptime(raw, "%I:%M%p" if ":" in raw else "%I%p")
+            set_times(ev, f"{d.isoformat()}T{t.strftime('%H:%M')}:00")
+        else:
+            set_times(ev, d.isoformat())
+        img = card.select_one("img")
+        ev.image = urljoin(CATHEDRAL, img.get("src", "")) if img else ""
+        ev.indoor = True
+        ev.sources = [{"name": "St Anne's Cathedral", "url": link}]
+        seen.add(link)
+        if in_window(ev):
+            out.append(ev)
+    return out
+
+
+def cathedral() -> list[Event]:
+    """Same request the events page makes when it loads its list (upcoming events only)."""
+    import time as _t
+
+    s = session()
+    page = get(s, CATHEDRAL + "/events/", delay=0.5).text
+    nonce = re.search(r'"alm_nonce":"([a-z0-9]+)"', page)
+    if not nonce:
+        raise RuntimeError("St Anne's events page changed: no list token found")
+    now = int(_t.time())
+    r = s.post(CATHEDRAL + "/wp-admin/admin-ajax.php", timeout=30, headers={"Referer": CATHEDRAL + "/events/"}, data={
+        "action": "alm_get_posts", "nonce": nonce.group(1), "post_type": "events", "posts_per_page": "30",
+        "meta_key": "beca_events_music_date_test", "meta_value": str(now), "meta_compare": ">=",
+        "order": "ASC", "orderby": "meta_value_num", "repeater": "template_1", "offset": "0",
+        "canonical_url": CATHEDRAL + "/events/", "id": "events"})
+    r.raise_for_status()
+    return cathedral_parse(r.json().get("html", ""))
+
+
 # ---------- Belfast City Council events ----------
 
 WEEKDAY = re.compile(r"\b(mon|tues|wednes|thurs|fri|satur|sun)day\b,?\s*", re.I)

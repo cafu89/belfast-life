@@ -98,3 +98,14 @@ def test_titanic_listing():
     evs = custom.titanic_parse(html)
     assert [e.title for e in evs] == ["Festive Fayre"]
     assert evs[0].url == "https://www.titanicbelfast.com/x/fayre"
+
+
+def test_cathedral_parse():
+    from pipeline.sources import custom
+    assert custom.cathedral_parse("&nbsp;") == []
+    html = """<div class="event"><a href="/events/carols/"><h3>Carols by Candlelight</h3></a>
+    <p>23 December 2099 7.30pm</p></div>
+    <div class="event"><a href="/events/undated/"><h3>No date here</h3></a></div>"""
+    evs = custom.cathedral_parse(html)
+    assert [e.title for e in evs] == ["Carols by Candlelight"]
+    assert evs[0].date == "2099-12-23" and evs[0].time_known
