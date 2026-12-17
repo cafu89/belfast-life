@@ -44,6 +44,13 @@ SITES: list[SiteSource] = [
     SiteSource("ohyeah", "Oh Yeah Music Centre", ["https://www.ohyeahbelfast.com/events"],
                detail_pattern=r"ohyeahbelfast\.com/events/[^/?#]+$", max_details=60, category="gig",
                venue={"name": "Oh Yeah Music Centre", "address": "15-21 Gordon Street", "town": "Belfast", "postcode": "BT1 2LG"}),
+    # Eventbrite's public Belfast listing pages carry schema.org events (robots.txt allows /d/ pages).
+    # Slow and few pages on purpose; listings give dates but not start times.
+    SiteSource("eventbrite", "Eventbrite", [
+        "https://www.eventbrite.co.uk/d/united-kingdom--belfast/events/",
+        "https://www.eventbrite.co.uk/d/united-kingdom--belfast/family-events/",
+        "https://www.eventbrite.co.uk/d/united-kingdom--belfast/free--events/",
+    ], pages=2, page_param="page", delay=3.0),
     SiteSource("craftni", "Craft NI", ["https://craftni.org/events/list/?ical=1"], kind="ical", category="exhibition"),
 ]
 

@@ -125,3 +125,12 @@ def test_failed_source_keeps_last_good_events(tmp_path, monkeypatch):
     back = build._load_cache("x")
     assert len(back) == 1 and back[0].title == "Gig" and back[0].venue.name == "Hall"
     assert build._load_cache("missing") == []
+
+
+def test_eventbrite_listing_itemlist():
+    from pipeline.sources.structured import SiteSource, events_from_jsonld
+    html = """<script type="application/ld+json">{"@context":"https://schema.org","@type":"ItemList","itemListElement":[
+    {"@type":"ListItem","item":{"@type":"Event","name":"Gig","url":"https://www.eventbrite.co.uk/e/gig-1",
+    "startDate":"2099-01-01","location":{"@type":"Place","name":"Errigle Inn","address":{"addressLocality":"Ormeau"}}}}]}</script>"""
+    evs = events_from_jsonld(html, SiteSource("eventbrite", "Eventbrite", []), "https://www.eventbrite.co.uk/d/x/")
+    assert len(evs) == 1 and evs[0].venue.name == "Errigle Inn" and not evs[0].time_known
