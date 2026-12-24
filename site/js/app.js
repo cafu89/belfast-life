@@ -2,6 +2,7 @@
 import { backend, loadData, onChange, state } from './store.js';
 import { $, h } from './util.js';
 import { icon } from './icons.js';
+import { onSheetClosed } from './detail.js';
 import { renderWeekend } from './weekend.js';
 import { renderOnSale, onSaleCount } from './onsale.js';
 import { renderTogether, togetherBadge } from './together.js';
@@ -44,12 +45,14 @@ function go(id) {
 }
 
 let pending = false;
+let stale = false; // something changed while a sheet was open
 onChange(() => {
   // Batch redraws from settings and live Firebase updates; don't redraw under an open sheet.
   if (pending) return;
   pending = true;
-  requestAnimationFrame(() => { pending = false; if (!$('#sheet')) draw(); else drawTabs(); });
+  requestAnimationFrame(() => { pending = false; if (!$('#sheet')) draw(); else { stale = true; drawTabs(); } });
 });
+onSheetClosed(() => { if (stale) { stale = false; draw(); } });
 
 (async function start() {
   await Promise.all([loadData(), backend.init().catch((e) => console.warn('Together backend failed', e))]);
