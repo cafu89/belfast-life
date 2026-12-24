@@ -51,6 +51,7 @@ class SiteSource:
     pages: int = 1  # follow ?page=N style pagination via `page_param`
     page_param: str = ""
     delay: float = 1.0  # seconds between requests to this site
+    fixed_venue: bool = False  # always use `venue` (site names its rooms, not itself)
     skip_title: str = ""  # regex of titles to drop (e.g. cinema screenings, gift vouchers)
 
 
@@ -135,8 +136,10 @@ def _event_from_obj(obj: dict, src: SiteSource, page_url: str) -> Event | None:
         town=_text(addr.get("addressLocality")) or src.venue.get("town", ""),
         postcode=_text(addr.get("postalCode")) or src.venue.get("postcode", ""),
     )
+    if src.fixed_venue:
+        venue = Venue(**src.venue)
     try:
-        if geo.get("latitude") and geo.get("longitude"):
+        if not src.fixed_venue and geo.get("latitude") and geo.get("longitude"):
             venue.lat, venue.lon = float(geo["latitude"]), float(geo["longitude"])
     except (TypeError, ValueError):
         pass
@@ -144,7 +147,10 @@ def _event_from_obj(obj: dict, src: SiteSource, page_url: str) -> Event | None:
         venue.lat, venue.lon = src.venue["lat"], src.venue["lon"]
 
     ev = Event(title=title, source=src.id, url=url, venue=venue)
-    if not set_times(ev, _text(obj.get("startDate")), _text(obj.get("endDate"))):
+    start, end = _text(obj.get("startDate")), _text(obj.get("endDate"))
+    if re.search(r"T00:00(:00)?([+-]|Z|$)", start):  # midnight means all day, not a real start time
+        start, end = start[:10], end[:10]
+    if not set_times(ev, start, end):
         return None
     for t in _types(obj):
         if t in TYPE_TO_CATEGORY:
