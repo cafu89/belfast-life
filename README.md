@@ -13,4 +13,7 @@ on sale soon, shared picks for two people, and local news headlines.
 Optional keys are stored as repository secrets: `SKIDDLE_KEY`, `ORS_KEY`, and `TICKETMASTER_KEY` (not used for now). A source whose key is missing is skipped.
 Logins for the Together tab use Firebase (free Spark plan); see `site/firebase-config.js` and `firestore.rules`.
 
+The shortlist at the top of This weekend is chosen by fixed rules in `site/js/picks.js` (no AI): what suits kids,
+how near, the forecast, last chances, and a mix of kinds. Tests: `python -m pytest` (runs `tests/picks.test.mjs` with Node).
+
 Run locally: `pip install -r requirements.txt && python -m pipeline.build`, then serve `site/`.

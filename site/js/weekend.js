@@ -3,6 +3,7 @@ import { checkFit } from './fit.js';
 import { openDetail, closeDetail } from './detail.js';
 import { icon } from './icons.js';
 import { showMap } from './map.js';
+import { isOutdoors, pickShortlist } from './picks.js';
 import { state, isFollowed, isHidden, saveSettings, inMaybe } from './store.js';
 import { $, h, dateRange, ymd, addDays, fmtDay, fmtTime, driveText, parseYmd, timeAgo, mount } from './util.js';
 
@@ -80,7 +81,7 @@ export function filtered() {
     if (f.cats.size && !f.cats.has(ev.category)) continue;
     if (f.freeOnly && ev.free !== true) continue;
     if (state.settings.kidFriendly && ev.kid_friendly === false) continue;
-    if (f.indoorOnly && ev.indoor === false) continue;
+    if (f.indoorOnly && isOutdoors(ev)) continue;
     let fit = null;
     if (f.timeOn) {
       const day = f.timeDay || first;
@@ -96,7 +97,7 @@ export function filtered() {
 const filterCount = () => f.cats.size + (f.freeOnly ? 1 : 0) + (f.indoorOnly ? 1 : 0) + (state.settings.kidFriendly ? 1 : 0);
 
 // ---------- rows ----------
-export function row(ev, { fit, showDate = false } = {}) {
+export function row(ev, { fit, showDate = false, why = [] } = {}) {
   const isNew = Boolean(state.prevVisit && ev.first_seen && +new Date(ev.first_seen) > state.prevVisit);
   const open = ev.kind === 'open' && ev.end_date && ev.end_date !== ev.date;
   let t;
@@ -108,8 +109,9 @@ export function row(ev, { fit, showDate = false } = {}) {
     ev.free === true ? h('span', { class: 'acc' }, 'Free') : ev.price_text ? h('span', {}, ev.price_text) : null,
     h('span', {}, driveText(ev)),
     ev.kid_friendly === true ? h('span', {}, 'Family') : null,
-    ev.indoor === false ? h('span', {}, 'Outdoors') : null,
+    isOutdoors(ev) ? h('span', {}, 'Outdoors') : null,
     fit?.fit === 'maybe' ? h('span', { class: 'acc' }, fit.reason === 'time not listed' ? 'Might fit · time tbc' : 'Might fit · hours tbc') : null,
+    why.map((w) => h('span', {}, w)),
     inMaybe(ev.id) ? h('span', {}, 'On Maybe list') : null,
     ev.status && ev.status !== 'scheduled' ? h('span', { class: 'acc' }, ev.status) : null,
   ];
@@ -129,6 +131,21 @@ function sortTimed(a, b) {
   if (ra !== rb) return ra - rb;
   const ta = a.ev.time_known ? a.ev.start.slice(11, 16) : '99', tb = b.ev.time_known ? b.ev.start.slice(11, 16) : '99';
   return (isFollowed(b.ev) - isFollowed(a.ev)) || ta.localeCompare(tb) || a.ev.title.localeCompare(b.ev.title);
+}
+
+// ---------- shortlist ----------
+const SHORTLIST_FROM = 8; // with fewer things than this, the list is already short
+function shortlist(results, ds) {
+  // Choosing a kind of thing is already narrowing down, so the mix would only get in the way.
+  if (f.range !== 'weekend' || f.cats.size || results.length < SHORTLIST_FROM) return null;
+  const picks = pickShortlist(results.map((r) => r.ev), {
+    days: f.timeOn ? [f.timeDay] : ds, kids: state.settings.kidFriendly, weather, votes: state.votes, isFollowed,
+  });
+  if (picks.length < 2) return null;
+  const fits = new Map(results.map((r) => [r.ev.id, r.fit]));
+  return h('section', { class: 'day picks' },
+    h('div', { class: 'dayhead' }, h('h2', {}, 'Shortlist', h('span', {}, `${picks.length} to start with`))),
+    picks.map((p) => row(p.ev, { fit: fits.get(p.ev.id), showDate: true, why: p.why })));
 }
 
 // ---------- render ----------
@@ -185,6 +202,7 @@ export function renderWeekend(root) {
   } else {
     const groupDays = f.timeOn ? [f.timeDay] : ds;
     body = h('div', {},
+      shortlist(results, ds),
       groupDays.map((d) => {
         const items = single.filter((r) => r.ev.date === d).sort(sortTimed);
         const dt = parseYmd(d);

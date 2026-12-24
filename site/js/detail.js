@@ -4,9 +4,13 @@ import { icon } from './icons.js';
 import { backend, emit, inMaybe, myVote, state, toggleList } from './store.js';
 import { $, h, downloadIcs, driveText, eventStart, parseYmd, shareWhatsApp, toast, whenText } from './util.js';
 
+let afterClose = null;
+export function onSheetClosed(fn) { afterClose = fn; }
 export function closeDetail() {
   $('#sheet')?.remove();
   document.body.classList.remove('noscroll');
+  // Sheets redraw by closing and reopening, so wait to see whether this one really went.
+  requestAnimationFrame(() => { if (!$('#sheet')) afterClose?.(); });
 }
 
 function fmtH(x) {
