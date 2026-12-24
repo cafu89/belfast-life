@@ -4,8 +4,9 @@ Each reader works from the public listing page only (one or two requests per sit
 """
 from __future__ import annotations
 
+import logging
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from urllib.parse import urljoin
 
 from bs4 import BeautifulSoup
@@ -14,6 +15,7 @@ from ..config import TZ
 from ..models import Event, Venue
 from .base import get, in_window, session, set_times
 
+log = logging.getLogger("custom")
 ORD = re.compile(r"(\d+)(st|nd|rd|th)\b")
 
 
@@ -35,7 +37,10 @@ def _clean(s) -> str:
 
 # ---------- NI council tourism sites (Visit Lisburn Castlereagh, Visit Ards and North Down) ----------
 
-def newmind(source_id: str, name: str, base: str, paths: list[str], town_default: str) -> list[Event]:
+def newmind(source_id: str, name: str, base: str, paths: list[str], town_default: str,
+            max_days: int = 0) -> list[Event]:
+    """max_days: leave out listings that run longer than this (all-year menus, spa offers), except weekly ones,
+    which are listed on their actual day for the next two weeks."""
     s = session()
     out: dict[str, Event] = {}
     for p in paths:
@@ -68,9 +73,11 @@ def newmind(source_id: str, name: str, base: str, paths: list[str], town_default
                 d1 = _date(to.get_text()) if to else None
                 if d1 and d1 > d0:
                     dates = [d0]
+                if max_days and d1 and (d1 - d0).days > max_days:
+                    dates, d1 = _weekly_dates(f"{label} {desc}", d0, d1), None
                 tm = re.search(r"\b(\d{1,2}):(\d{2})\b", label)
                 for d in dates:
-                    looks_like_place = label not in ("Season", "") and not re.search(r"\d|\b(am|pm|daily|daytime|evening|music|times?)\b", label, re.I)
+                    looks_like_place = label not in ("Season", "") and not re.search(r"\d|\b(am|pm|weekly|daily|daytime|evening|music|times?)\b", label, re.I)
                     ev = Event(title=title, source=source_id, url=link,
                                venue=Venue(name=label if looks_like_place else "", town=_clean(loc.get_text()) if loc else town_default))
                     start = f"{d.isoformat()}T{tm.group(1).zfill(2)}:{tm.group(2)}:00" if tm else d.isoformat()
@@ -83,6 +90,17 @@ def newmind(source_id: str, name: str, base: str, paths: list[str], town_default
                     if in_window(ev):
                         out[f"{link}|{ev.date}"] = ev
     return list(out.values())
+
+
+def _weekly_dates(text: str, first: date, last: date) -> list[date]:
+    """'held every Wednesday' -> the Wednesdays in the next two weeks. Empty if no weekday is given."""
+    m = re.search(r"\bevery (mon|tues|wednes|thurs|fri|satur|sun)day\b", text, re.I)
+    if not m:
+        return []
+    today = datetime.now(TZ).date()
+    days = [today + timedelta(days=n) for n in range(14)]
+    return [d for d in days if d.strftime("%A").lower() == m[1].lower() + "day" and first <= d <= last
+            and (d.month, d.day) not in ((12, 25), (1, 1))]
 
 
 def _month_paths() -> list[str]:
@@ -109,6 +127,20 @@ def lisburn() -> list[Event]:
 def ards() -> list[Event]:
     return newmind("ardsnorthdown", "Visit Ards and North Down", "https://www.visitardsandnorthdown.com",
                    ["/whats-on", "/whats-on/whats-on-calendar", "/whats-on/markets", "/whats-on/event-highlights"], "Bangor")
+
+
+def mideastantrim() -> list[Event]:
+    return newmind("mideastantrim", "Mid and East Antrim (Shaped by Sea and Stone)", "https://www.shapedbyseaandstone.com",
+                   ["/whats-on"], "Ballymena", max_days=180)
+
+
+def mourne() -> list[Event]:
+    return newmind("mourne", "Visit Mourne Gullion Strangford", "https://www.visitmournegullionstrangford.com",
+                   ["/whats-on"], "Newcastle", max_days=180)
+
+
+def fermanagh() -> list[Event]:
+    return newmind("fermanagh", "Fermanagh Lakelands", "https://www.fermanaghlakelands.com", ["/whats-on"], "Enniskillen", max_days=180)
 
 
 # ---------- The Black Box (Belfast Cathedral Quarter) ----------
@@ -294,8 +326,15 @@ def belfastcity() -> list[Event]:
     s = session()
     base = "https://www.belfastcity.gov.uk/"
     soup = BeautifulSoup(get(s, urljoin(base, "events"), delay=0.5).text, "html.parser")
+    cards = soup.select(".card-feature--event")
+    if soup.select_one("a[href*='pageNumber=2']"):
+        try:
+            more = get(s, urljoin(base, "events?pageNumber=2"), delay=1.0).text
+            cards += BeautifulSoup(more, "html.parser").select(".card-feature--event")
+        except Exception as exc:  # page 1 is still worth having
+            log.warning("belfastcity page 2: %s", exc)
     out = []
-    for card in soup.select(".card-feature--event"):
+    for card in cards:
         a = card.select_one("h2 a")
         if not a:
             continue

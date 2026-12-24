@@ -32,6 +32,7 @@ def _tidy(title: str) -> str:
     """Some box offices type titles in capitals; show them in normal case."""
     if title.isupper() and len(title) > 4:
         title = re.sub(r"\b(And|Of|The|A|An|In|On|At|To|For)\b", lambda m: m.group(0).lower(), title.title())
+        title = re.sub(r"(?<=[’'])[A-Z]\b", lambda m: m.group(0).lower(), title)  # I’M -> I’m, but O’Kane stays
         title = title[0].upper() + title[1:]
     return title
 
