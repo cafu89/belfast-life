@@ -1,0 +1,350 @@
+{
+ "generated_at": "2027-01-02T11:57:16.413638+00:00",
+ "sources": [
+  {
+   "id": "skiddle",
+   "name": "Skiddle",
+   "count": 88,
+   "previous": 86,
+   "ok": true,
+   "error": "",
+   "checked_at": "2027-01-02T11:57:16.413638+00:00",
+   "last_success": "2027-01-02T11:57:16.413638+00:00",
+   "seconds": 0.6
+  },
+  {
+   "id": "discoverni",
+   "name": "Discover Northern Ireland",
+   "count": 36,
+   "previous": 36,
+   "ok": true,
+   "error": "",
+   "checked_at": "2027-01-02T11:57:16.413638+00:00",
+   "last_success": "2027-01-02T11:57:16.413638+00:00",
+   "seconds": 45.2
+  },
+  {
+   "id": "visitbelfast",
+   "name": "Visit Belfast",
+   "count": 4,
+   "previous": 4,
+   "ok": true,
+   "error": "",
+   "checked_at": "2027-01-02T11:57:16.413638+00:00",
+   "last_success": "2027-01-02T11:57:16.413638+00:00",
+   "seconds": 7.8
+  },
+  {
+   "id": "skiddleweb",
+   "name": "Skiddle (website)",
+   "count": 37,
+   "previous": 40,
+   "ok": true,
+   "error": "",
+   "checked_at": "2027-01-02T11:57:16.413638+00:00",
+   "last_success": "2027-01-02T11:57:16.413638+00:00",
+   "seconds": 25.3
+  },
+  {
+   "id": "ohyeah",
+   "name": "Oh Yeah Music Centre",
+   "count": 16,
+   "previous": 16,
+   "ok": true,
+   "error": "",
+   "checked_at": "2027-01-02T11:57:16.413638+00:00",
+   "last_success": "2027-01-02T11:57:16.413638+00:00",
+   "seconds": 78.0
+  },
+  {
+   "id": "eventbrite",
+   "name": "Eventbrite",
+   "count": 163,
+   "previous": 163,
+   "ok": false,
+   "error": "HTTPError: 405 Client Error: Not Allowed for url: https://www.eventbrite.co.uk/d/united-kingdom--belfast/free--events/",
+   "checked_at": "2027-01-02T11:57:16.413638+00:00",
+   "last_success": "2026-12-21T05:52:53.788837+00:00",
+   "stale": true,
+   "seconds": 9.3
+  },
+  {
+   "id": "craftni",
+   "name": "Craft NI",
+   "count": 6,
+   "previous": 6,
+   "ok": true,
+   "error": "",
+   "checked_at": "2027-01-02T11:57:16.413638+00:00",
+   "last_success": "2027-01-02T11:57:16.413638+00:00",
+   "seconds": 0.8
+  },
+  {
+   "id": "belfastcity",
+   "name": "Belfast City Council",
+   "count": 5,
+   "previous": 5,
+   "ok": true,
+   "error": "",
+   "checked_at": "2027-01-02T11:57:16.413638+00:00",
+   "last_success": "2027-01-02T11:57:16.413638+00:00",
+   "seconds": 0.9
+  },
+  {
+   "id": "lisburncastlereagh",
+   "name": "Visit Lisburn Castlereagh",
+   "count": 15,
+   "previous": 15,
+   "ok": true,
+   "error": "",
+   "checked_at": "2027-01-02T11:57:16.413638+00:00",
+   "last_success": "2027-01-02T11:57:16.413638+00:00",
+   "seconds": 5.1
+  },
+  {
+   "id": "lyric",
+   "name": "Lyric Theatre",
+   "count": 50,
+   "previous": 49,
+   "ok": true,
+   "error": "",
+   "checked_at": "2027-01-02T11:57:16.413638+00:00",
+   "last_success": "2027-01-02T11:57:16.413638+00:00",
+   "seconds": 4.6
+  },
+  {
+   "id": "goh",
+   "name": "Grand Opera House",
+   "count": 96,
+   "previous": 94,
+   "ok": true,
+   "error": "",
+   "checked_at": "2027-01-02T11:57:16.413638+00:00",
+   "last_success": "2027-01-02T11:57:16.413638+00:00",
+   "seconds": 8.0
+  },
+  {
+   "id": "mac",
+   "name": "The MAC",
+   "count": 84,
+   "previous": 86,
+   "ok": true,
+   "error": "",
+   "checked_at": "2027-01-02T11:57:16.413638+00:00",
+   "last_success": "2027-01-02T11:57:16.413638+00:00",
+   "seconds": 3.8
+  },
+  {
+   "id": "islandarts",
+   "name": "Island Arts Centre",
+   "count": 79,
+   "previous": 79,
+   "ok": true,
+   "error": "",
+   "checked_at": "2027-01-02T11:57:16.413638+00:00",
+   "last_success": "2027-01-02T11:57:16.413638+00:00",
+   "seconds": 15.9
+  },
+  {
+   "id": "theatreatthemill",
+   "name": "Theatre at the Mill",
+   "count": 53,
+   "previous": 53,
+   "ok": true,
+   "error": "",
+   "checked_at": "2027-01-02T11:57:16.413638+00:00",
+   "last_success": "2027-01-02T11:57:16.413638+00:00",
+   "seconds": 26.6
+  },
+  {
+   "id": "crescent",
+   "name": "Crescent Arts Centre",
+   "count": 14,
+   "previous": 14,
+   "ok": true,
+   "error": "",
+   "checked_at": "2027-01-02T11:57:16.413638+00:00",
+   "last_success": "2027-01-02T11:57:16.413638+00:00",
+   "seconds": 0.8
+  },
+  {
+   "id": "marketplace",
+   "name": "Market Place Theatre, Armagh",
+   "count": 53,
+   "previous": 53,
+   "ok": true,
+   "error": "",
+   "checked_at": "2027-01-02T11:57:16.413638+00:00",
+   "last_success": "2027-01-02T11:57:16.413638+00:00",
+   "seconds": 1.1
+  },
+  {
+   "id": "armaghvenues",
+   "name": "Armagh venues",
+   "count": 62,
+   "previous": 61,
+   "ok": true,
+   "error": "",
+   "checked_at": "2027-01-02T11:57:16.413638+00:00",
+   "last_success": "2027-01-02T11:57:16.413638+00:00",
+   "seconds": 0.5
+  },
+  {
+   "id": "causeway",
+   "name": "Visit Causeway Coast and Glens",
+   "count": 25,
+   "previous": 25,
+   "ok": true,
+   "error": "",
+   "checked_at": "2027-01-02T11:57:16.413638+00:00",
+   "last_success": "2027-01-02T11:57:16.413638+00:00",
+   "seconds": 3.9
+  },
+  {
+   "id": "derrystrabane",
+   "name": "Visit Derry",
+   "count": 32,
+   "previous": 32,
+   "ok": true,
+   "error": "",
+   "checked_at": "2027-01-02T11:57:16.413638+00:00",
+   "last_success": "2027-01-02T11:57:16.413638+00:00",
+   "seconds": 3.4
+  },
+  {
+   "id": "ardsnorthdown",
+   "name": "Visit Ards and North Down",
+   "count": 5,
+   "previous": 8,
+   "ok": true,
+   "error": "",
+   "checked_at": "2027-01-02T11:57:16.413638+00:00",
+   "last_success": "2027-01-02T11:57:16.413638+00:00",
+   "seconds": 7.2
+  },
+  {
+   "id": "blackbox",
+   "name": "The Black Box",
+   "count": 23,
+   "previous": 23,
+   "ok": true,
+   "error": "",
+   "checked_at": "2027-01-02T11:57:16.413638+00:00",
+   "last_success": "2027-01-02T11:57:16.413638+00:00",
+   "seconds": 0.9
+  },
+  {
+   "id": "titanic",
+   "name": "Titanic Belfast",
+   "count": 3,
+   "previous": 3,
+   "ok": true,
+   "error": "",
+   "checked_at": "2027-01-02T11:57:16.413638+00:00",
+   "last_success": "2027-01-02T11:57:16.413638+00:00",
+   "seconds": 0.8
+  },
+  {
+   "id": "cathedral",
+   "name": "St Anne's Cathedral",
+   "count": 0,
+   "previous": 0,
+   "ok": true,
+   "error": "",
+   "checked_at": "2027-01-02T11:57:16.413638+00:00",
+   "last_success": "2027-01-02T11:57:16.413638+00:00",
+   "seconds": 1.4,
+   "warning": "returned no events"
+  }
+ ],
+ "flagged_venues": [
+  "Odd Mollies (Drogheda) is outside NI: 53.716,-6.351"
+ ],
+ "suggestions": [
+  {
+   "venue": "FE McWilliam Gallery & Studio",
+   "town": "Armagh",
+   "events": 8,
+   "drive_min": 40.5
+  },
+  {
+   "venue": "Belfast Secret Location",
+   "town": "Belfast",
+   "events": 6,
+   "drive_min": 9.8
+  },
+  {
+   "venue": "Bangor Secret Venue (TBA)",
+   "town": "Bangor",
+   "events": 6,
+   "drive_min": 29.3
+  },
+  {
+   "venue": "Lisburn Secret Venue (TBA)",
+   "town": "Lisburn",
+   "events": 6,
+   "drive_min": 23.7
+  },
+  {
+   "venue": "The Morning Star Bar And Restaurant",
+   "town": "Belfast",
+   "events": 4,
+   "drive_min": 13.2
+  },
+  {
+   "venue": "Limelight 2",
+   "town": " Belfast",
+   "events": 4,
+   "drive_min": 10.7
+  },
+  {
+   "venue": "Voodoo Belfast",
+   "town": "Belfast",
+   "events": 3,
+   "drive_min": 12.9
+  },
+  {
+   "venue": "Ulster Sports Club",
+   "town": "Belfast ",
+   "events": 3,
+   "drive_min": 12.6
+  }
+ ],
+ "news_feeds": [
+  {
+   "name": "BBC News NI",
+   "url": "https://feeds.bbci.co.uk/news/northern_ireland/rss.xml",
+   "count": 14,
+   "ok": true,
+   "error": ""
+  },
+  {
+   "name": "Belfast Live",
+   "url": "https://www.belfastlive.co.uk/news/?service=rss",
+   "count": 25,
+   "ok": true,
+   "error": ""
+  },
+  {
+   "name": "Belfast Telegraph",
+   "url": "https://www.belfasttelegraph.co.uk/news/northern-ireland/rss",
+   "count": 17,
+   "ok": true,
+   "error": ""
+  },
+  {
+   "name": "The Irish News",
+   "url": "https://www.irishnews.com/arc/outboundfeeds/rss/category/news/northern-ireland/",
+   "count": 32,
+   "ok": true,
+   "error": ""
+  },
+  {
+   "name": "News Letter",
+   "url": "https://www.newsletter.co.uk/news/rss",
+   "count": 18,
+   "ok": true,
+   "error": ""
+  }
+ ]
+}
